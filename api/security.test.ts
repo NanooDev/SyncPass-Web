@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { signSessionJwt } from './_lib/auth.js'
 import usuariosHandler from './usuarios.js'
+import authHandler from './auth.js'
 import talleresHandler from './talleres.js'
 import asistenciasHandler from './asistencias.js'
 import encuestasHandler from './encuestas.js'
@@ -125,5 +126,44 @@ describe('Seguridad uniforme y RBAC en Vercel API (/api/*)', () => {
     expect(resValid.statusCode).toBe(201)
     expect(resValid.body.exito).toBe(true)
     expect(resValid.body.sincronizados).toBe(1)
+  })
+
+  it('asigna estrictamente attendee en registro público aunque soliciten coordinator o admin', async () => {
+    process.env.SUPABASE_KEY = 'test-server-key'
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          access_token: 'supa-tok',
+          user: { id: 'u-new-1' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: async () => ({}),
+      })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const resReg = createMockRes()
+    await authHandler(
+      {
+        method: 'POST',
+        url: '/api/auth/registro',
+        headers: { origin: 'http://localhost:5173' },
+        body: {
+          nombre: 'Usuario Prueba',
+          email: 'nuevo@duocuc.cl',
+          password: 'Password123',
+          roles: ['coordinator'],
+        },
+      } as any,
+      resReg,
+    )
+
+    expect(resReg.statusCode).toBe(201)
+    expect(resReg.body.data.user.roles).toEqual(['attendee'])
   })
 })

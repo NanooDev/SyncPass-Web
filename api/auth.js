@@ -129,12 +129,8 @@ async function handleRegister(req, res, body) {
     return
   }
 
-  // Registro público nunca puede auto-otorgarse privilegios de administrador
-  const requestedRole = Array.isArray(body.roles) ? body.roles[0] : body.role
-  const assignedRole =
-    requestedRole === 'volunteer' || requestedRole === 'coordinator' || requestedRole === 'attendee'
-      ? requestedRole
-      : 'attendee'
+  // Registro público nunca puede auto-otorgarse roles elevados (solo un Administrador desde /api/usuarios)
+  const assignedRole = 'attendee'
 
   const signupRes = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
     method: 'POST',
