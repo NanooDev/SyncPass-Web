@@ -16,10 +16,13 @@ public class AudienceValidator implements OAuth2TokenValidator<Jwt> {
 
     @Override
     public OAuth2TokenValidatorResult validate(Jwt jwt) {
-        if (jwt.getAudience() != null && jwt.getAudience().contains(audience)) {
+        String clientId = jwt.getClaimAsString("client_id");
+        boolean matchesAud = jwt.getAudience() != null && jwt.getAudience().contains(audience);
+        boolean matchesCognitoClient = audience != null && audience.equals(clientId);
+        if (matchesAud || matchesCognitoClient) {
             return OAuth2TokenValidatorResult.success();
         }
         return OAuth2TokenValidatorResult.failure(
-                new OAuth2Error("invalid_token", "Audience incorrecta: " + audience, null));
+                new OAuth2Error("invalid_token", "Audience o client_id inválido: " + audience, null));
     }
 }

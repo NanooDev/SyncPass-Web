@@ -103,7 +103,7 @@ export default function LoginPage() {
 
       const sessionToken = res.data?.idToken || res.data?.accessToken
       if (sessionToken) {
-        const backendRoles = (res.data?.user?.roles as Role[] | undefined) || [regRole]
+        const backendRoles = (res.data?.user?.roles as Role[] | undefined) || [ROLES.attendee]
         const ok = loginWithToken(
           sessionToken,
           {
@@ -498,7 +498,7 @@ export default function LoginPage() {
                   marginBottom: '0.35rem',
                 }}
               >
-                Perfil solicitado
+                Perfil solicitado (inicia como Beneficiario hasta aprobación)
               </label>
               <select
                 id="reg-role"

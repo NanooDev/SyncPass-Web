@@ -45,14 +45,14 @@ CREATE TABLE usuario (
     nombre            VARCHAR(100) NOT NULL,
     correo            VARCHAR(150) NOT NULL UNIQUE,
     rol               VARCHAR(30)  NOT NULL
-                        CHECK (rol IN ('docente', 'estudiante_voluntario', 'administrador')),
+                        CHECK (rol IN ('docente', 'estudiante_voluntario', 'administrador', 'beneficiario')),
     activo            BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at        TIMESTAMP    NOT NULL DEFAULT NOW(),
     updated_at        TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 
 COMMENT ON TABLE  usuario          IS 'Superentidad de usuarios. id_usuario = UUID de Supabase Auth.';
-COMMENT ON COLUMN usuario.rol      IS 'Rol: docente (coordinador), estudiante_voluntario (operador), administrador.';
+COMMENT ON COLUMN usuario.rol      IS 'Rol: docente (coordinador), estudiante_voluntario (operador), administrador, beneficiario.';
 
 
 -- ============================================================

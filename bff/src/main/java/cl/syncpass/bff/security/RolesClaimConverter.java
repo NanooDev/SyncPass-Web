@@ -31,7 +31,7 @@ public class RolesClaimConverter implements Converter<Jwt, AbstractAuthenticatio
             authorities = roles.stream()
                     .filter(String.class::isInstance)
                     .map(String.class::cast)
-                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role.trim().toLowerCase()))
                     .map(GrantedAuthority.class::cast)
                     .toList();
         }

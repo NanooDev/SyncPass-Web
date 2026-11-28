@@ -40,7 +40,9 @@ export async function startCognitoLogin(
   redirectUri: string,
 ): Promise<void> {
   const verifier = generateRandomString(64)
+  const state = generateRandomString(32)
   sessionStorage.setItem('cognito_code_verifier', verifier)
+  sessionStorage.setItem('cognito_oauth_state', state)
   const challenge = await generateCodeChallenge(verifier)
 
   const params = new URLSearchParams({
@@ -48,6 +50,7 @@ export async function startCognitoLogin(
     response_type: 'code',
     scope: 'email openid phone',
     redirect_uri: redirectUri,
+    state,
     code_challenge_method: 'S256',
     code_challenge: challenge,
   })

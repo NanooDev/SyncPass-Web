@@ -15,8 +15,12 @@ function mapRoleToDb(role) {
     case 'coordinator':
     case 'docente':
       return 'docente'
-    default:
+    case 'volunteer':
+    case 'voluntario':
+    case 'estudiante_voluntario':
       return 'estudiante_voluntario'
+    default:
+      return 'beneficiario'
   }
 }
 
@@ -141,7 +145,7 @@ async function handleRegister(req, res, body) {
     body: JSON.stringify({
       email,
       password,
-      data: { nombre, role: assignedRole },
+      data: { nombre },
     }),
   })
 

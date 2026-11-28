@@ -23,7 +23,7 @@ class RolesClaimConverterTest {
     @Test
     void convierteRolesEnAuthorities() {
         var auth = new RolesClaimConverter(CLAIM)
-                .convert(jwtWithRoles(List.of("admin", "volunteer")));
+                .convert(jwtWithRoles(List.of("ADMIN", "volunteer")));
 
         var roles = auth.getAuthorities().stream()
                 .map(Object::toString)

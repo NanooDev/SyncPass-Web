@@ -3,6 +3,8 @@ import { useAuth0 } from '@auth0/auth0-react'
 import { AUTH0_AUDIENCE, type BffUser } from '../../config/auth.ts'
 import { useAuth } from '../../hooks/use-auth/useAuth.ts'
 import { useDocumentTitle } from '../../hooks/use-document-title/useDocumentTitle.ts'
+import { StatusBadge } from '../../components/atoms/StatusBadge.tsx'
+import { MetricCard } from '../../components/molecules/MetricCard.tsx'
 import styles from './UsersPage.module.css'
 
 interface ExtendedUser extends BffUser {
@@ -334,7 +336,24 @@ export default function UsersPage() {
       )}
 
       {users && (
-        <div className={styles.grid}>
+        <>
+          <div className={styles.grid} style={{ marginBottom: '1.25rem' }}>
+            <MetricCard
+              title="Cuentas registradas"
+              value={users.length}
+              subtitle="Directorio en PostgreSQL"
+              badgeLabel="En vivo"
+              badgeVariant="online"
+            />
+            <MetricCard
+              title="Cuentas activas"
+              value={users.filter((u) => u.activo !== false).length}
+              subtitle="Con acceso habilitado"
+              badgeLabel="RBAC"
+              badgeVariant="info"
+            />
+          </div>
+          <div className={styles.grid}>
           {users.map((u) => {
             const isActive = u.activo !== false
             return (
@@ -358,18 +377,7 @@ export default function UsersPage() {
                     </div>
                     <div style={{ fontSize: '0.83rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>{u.email}</div>
                   </div>
-                  <span
-                    style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '999px',
-                      background: isActive ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                      color: isActive ? 'var(--brand-emerald)' : '#f87171',
-                    }}
-                  >
-                    {isActive ? 'Activo' : 'Pausado'}
-                  </span>
+                  <StatusBadge label={isActive ? 'Activo' : 'Pausado'} variant={isActive ? 'online' : 'offline'} />
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -423,6 +431,7 @@ export default function UsersPage() {
             )
           })}
         </div>
+        </>
       )}
 
       {showModal && (

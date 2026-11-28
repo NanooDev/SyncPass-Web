@@ -10,6 +10,9 @@ function mapRoleFromDb(rol) {
     case 'docente':
     case 'coordinator':
       return 'coordinator'
+    case 'beneficiario':
+    case 'attendee':
+      return 'attendee'
     default:
       return 'volunteer'
   }
@@ -23,6 +26,9 @@ function mapRoleToDb(role) {
     case 'coordinator':
     case 'docente':
       return 'docente'
+    case 'beneficiario':
+    case 'attendee':
+      return 'beneficiario'
     default:
       return 'estudiante_voluntario'
   }

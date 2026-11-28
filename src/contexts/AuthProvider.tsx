@@ -78,11 +78,15 @@ function buildUserFromJwt(
     ''
   if (!email) return null
 
+  const hasPayloadRoles = Boolean(
+    payload?.[ROLES_CLAIM] ?? payload?.['cognito:groups'] ?? payload?.roles ?? payload?.role,
+  )
+
   return {
     id: (payload?.sub as string) || fallback?.id || email,
     email,
     name: (payload?.name as string) || fallback?.name || email.split('@')[0],
-    roles: fallback?.roles && fallback.roles.length > 0 ? fallback.roles : mapRolesFromPayload(payload),
+    roles: hasPayloadRoles ? mapRolesFromPayload(payload) : fallback?.roles?.length ? fallback.roles : [ROLES.attendee],
     authProvider: provider,
   }
 }
@@ -152,6 +156,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const searchParams = new URLSearchParams(window.location.search)
     const code = searchParams.get('code')
+    const returnedState = searchParams.get('state') || ''
+    const expectedState = sessionStorage.getItem('cognito_oauth_state') || ''
     const verifier = sessionStorage.getItem('cognito_code_verifier') || ''
 
     if (!code) {
@@ -159,7 +165,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const currentRedirectUri = `${window.location.origin}/`
-    exchangeCodeForTokens(COGNITO_DOMAIN, COGNITO_CLIENT_ID, currentRedirectUri, code, verifier)
+    const exchangePromise =
+      expectedState && returnedState !== expectedState
+        ? Promise.reject(
+            new Error('Validación de estado OAuth inválida (posible CSRF). Inicia sesión nuevamente.'),
+          )
+        : exchangeCodeForTokens(COGNITO_DOMAIN, COGNITO_CLIENT_ID, currentRedirectUri, code, verifier)
+
+    exchangePromise
       .then((tokens) => {
         const idPayload = parseJwtPayload(tokens.id_token)
         const sessionToken = tokens.id_token || tokens.access_token
@@ -174,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           'cognito',
         )
         sessionStorage.removeItem('cognito_code_verifier')
+        sessionStorage.removeItem('cognito_oauth_state')
         window.history.replaceState(null, '', window.location.pathname)
 
         if (ok && (window.location.pathname === '/' || window.location.pathname === '/login')) {
@@ -187,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(STORAGE_KEY_USER)
         localStorage.removeItem(STORAGE_KEY_TOKEN)
         sessionStorage.removeItem('cognito_code_verifier')
+        sessionStorage.removeItem('cognito_oauth_state')
         window.history.replaceState(null, '', window.location.pathname)
         setAuthError(err instanceof Error ? err.message : 'Error validando sesión con AWS Cognito')
       })

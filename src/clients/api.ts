@@ -97,11 +97,9 @@ async function postAuthEndpoint(
   endpointPath: string,
   payload: unknown,
 ): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
-  // Primero intenta API serverless same-origin (/api/auth/*) si no hay gateway dedicado,
-  // o el API Gateway si está operativo. Nunca fabrica sesiones si ambos fallan.
-  const endpoints = BFF_URL && !BFF_URL.includes('5xvspck6jb')
-    ? [`${BFF_URL}${endpointPath}`, endpointPath]
-    : [`${BFF_URL}${endpointPath}`, endpointPath]
+  // Prioriza la función serverless same-origin (/api/auth/*) y usa BFF externo solo si está configurado y operativo.
+  const hasSeparateGateway = Boolean(BFF_URL) && !BFF_URL.includes('5xvspck6jb')
+  const endpoints = hasSeparateGateway ? [endpointPath, `${BFF_URL}${endpointPath}`] : [endpointPath]
 
   let lastStatus = 503
   let lastJson: Record<string, unknown> = {}

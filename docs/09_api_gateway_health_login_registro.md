@@ -54,21 +54,20 @@ Este documento detalla el flujo de consumo de la API a traves de **AWS API Gatew
     "password": "Password123."
   }
   ```
-- **Proposito:** Autenticar al usuario y emitir tokens JWT (`accessToken`, `idToken`, `refreshToken`).
+- **Proposito:** Autenticar credenciales contra **Supabase Auth** y emitir un JWT firmado (`HS256`) en servidor (`accessToken`, `idToken`) compatible con Web y Android (`access_token`). Para autenticacion federada sin secreto, la SPA usa **AWS Cognito Hosted UI + PKCE S256**.
 
 ### C. Registro de Nuevo Usuario (Publico)
 - **Ruta:** `POST /api/auth/registro`
-- **URL Completa:** `https://5xvspck6jb.execute-api.us-east-1.amazonaws.com/api/auth/registro`
+- **URL Completa:** `https://sync-pass-web-rho.vercel.app/api/auth/registro`
 - **Payload:**
   ```json
   {
     "nombre": "Mariano Acevedo",
     "email": "mariano.acevedo@duocuc.cl",
-    "password": "Password123.",
-    "roles": ["coordinator"]
+    "password": "Password123."
   }
   ```
-- **Proposito:** Crear la cuenta en Cognito y persistir los metadatos en la base de datos relacional.
+- **Proposito:** Crear la cuenta en **Supabase Auth** y persistir el perfil inicial con rol **`beneficiario` (`attendee`)** en la tabla `usuario` (un Administrador puede promover roles operativos desde `/api/usuarios`).
 
 ---
 
