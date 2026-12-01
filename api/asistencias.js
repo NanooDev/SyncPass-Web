@@ -1,6 +1,13 @@
 import crypto from 'node:crypto'
 import { applyCors, requireAuth } from './_lib/auth.js'
-import { SUPABASE_URL, requireSupabaseConfigured, supabaseHeaders } from './_lib/supabase.js'
+import {
+  SUPABASE_URL,
+  SupabaseUnavailableError,
+  requireSupabaseConfigured,
+  respondWithApiError,
+  supabaseFetch,
+  supabaseHeaders,
+} from './_lib/supabase.js'
 
 const DEFAULT_EVENTO_ID = '00000000-0000-0000-0002-000000000001'
 const DEFAULT_VOLUNTARIO_ID = '00000000-0000-0000-0000-000000000002'
@@ -25,13 +32,13 @@ function mapAsistenciaRow(row) {
 }
 
 async function fetchAsistenciasFromSupabase() {
-  const res = await fetch(
+  const res = await supabaseFetch(
     `${SUPABASE_URL}/rest/v1/registro_asistencia?select=*,beneficiario(identificador_sintetico,nombre_ficticio,qr_code)&order=timestamp_marcacion.desc`,
     { headers: supabaseHeaders() }
   )
   if (!res.ok) {
     const errText = await res.text()
-    throw new Error(`Supabase GET registro_asistencia (${res.status}): ${errText}`)
+    throw new SupabaseUnavailableError(`Supabase GET registro_asistencia (${res.status}): ${errText}`, res.status >= 500 ? 503 : 502)
   }
   const rows = await res.json()
   return Array.isArray(rows) ? rows.map(mapAsistenciaRow) : []
@@ -39,7 +46,7 @@ async function fetchAsistenciasFromSupabase() {
 
 async function resolveOrCreateBeneficiario(rutOrCode, nombreBeneficiario) {
   const rawCode = String(rutOrCode || 'BEN-00101').trim().slice(0, 20)
-  const searchRes = await fetch(
+  const searchRes = await supabaseFetch(
     `${SUPABASE_URL}/rest/v1/beneficiario?identificador_sintetico=eq.${encodeURIComponent(rawCode)}&select=id_beneficiario`,
     { headers: supabaseHeaders() }
   )
@@ -51,7 +58,7 @@ async function resolveOrCreateBeneficiario(rutOrCode, nombreBeneficiario) {
   }
 
   const newBenId = crypto.randomUUID()
-  const createRes = await fetch(`${SUPABASE_URL}/rest/v1/beneficiario`, {
+  const createRes = await supabaseFetch(`${SUPABASE_URL}/rest/v1/beneficiario`, {
     method: 'POST',
     headers: supabaseHeaders({ Prefer: 'return=representation' }),
     body: JSON.stringify({
@@ -149,7 +156,7 @@ export default async function handler(req, res) {
           device_id,
         }
 
-        const upsertRes = await fetch(`${SUPABASE_URL}/rest/v1/registro_asistencia?on_conflict=id_evento,id_beneficiario`, {
+        const upsertRes = await supabaseFetch(`${SUPABASE_URL}/rest/v1/registro_asistencia?on_conflict=id_evento,id_beneficiario`, {
           method: 'POST',
           headers: supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=representation' }),
           body: JSON.stringify(payload),
@@ -157,10 +164,11 @@ export default async function handler(req, res) {
 
         if (!upsertRes.ok) {
           const errText = await upsertRes.text()
-          throw new Error(`Supabase POST registro_asistencia (${upsertRes.status}): ${errText}`)
+          const status = upsertRes.status >= 500 ? 503 : upsertRes.status === 409 ? 409 : 400
+          throw new SupabaseUnavailableError(`Error al guardar asistencia en Supabase (${upsertRes.status}): ${errText}`, status)
         }
 
-        await fetch(`${SUPABASE_URL}/rest/v1/sync_log`, {
+        await supabaseFetch(`${SUPABASE_URL}/rest/v1/sync_log`, {
           method: 'POST',
           headers: supabaseHeaders(),
           body: JSON.stringify({
@@ -171,7 +179,7 @@ export default async function handler(req, res) {
             resultado: 'exitoso',
             timestamp_sync: nowIso,
           }),
-        })
+        }).catch(() => {})
       }
 
       const asistencias = await fetchAsistenciasFromSupabase()
@@ -186,9 +194,6 @@ export default async function handler(req, res) {
 
     res.status(405).json({ exito: false, mensaje: 'Método no permitido' })
   } catch (err) {
-    res.status(500).json({
-      exito: false,
-      mensaje: err instanceof Error ? err.message : 'Error interno en /api/asistencias',
-    })
+    respondWithApiError(res, err, 'Error interno en /api/asistencias')
   }
 }

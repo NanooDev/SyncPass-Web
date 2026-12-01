@@ -29,19 +29,33 @@ export default function RequireAuth({
         <p style={{ marginBottom: '1rem', color: 'var(--text)' }}>
           Debes iniciar sesión para ver esta página.
         </p>
-        <button
-          onClick={() => {
-            if (auth.loginWithCognito) {
-              auth.loginWithCognito()
-            } else if (auth0.loginWithRedirect) {
-              auth0.loginWithRedirect()
-            } else {
-              window.location.href = '/login'
-            }
-          }}
-        >
-          Login
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', alignItems: 'center' }}>
+          <button
+            style={{
+              background: 'var(--brand-indigo, #4f46e5)',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '0.65rem 1.5rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+            onClick={() => {
+              if (auth.loginWithCognito) {
+                auth.loginWithCognito()
+              } else if (auth0.loginWithRedirect) {
+                auth0.loginWithRedirect()
+              } else {
+                window.location.href = '/login'
+              }
+            }}
+          >
+            Login
+          </button>
+          <a href="/login" style={{ fontSize: '0.88rem', color: 'var(--brand-indigo, #4f46e5)', fontWeight: 600 }}>
+            Ingresar con correo o crear cuenta
+          </a>
+        </div>
       </div>
     )
   }

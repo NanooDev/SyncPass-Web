@@ -29,12 +29,27 @@ export function saveOfflineMode(enabled: boolean): void {
 
 export function loadOfflineQueue(): PendingAsistenciaRecord[] {
   if (typeof window === 'undefined') return []
+  const raw = (() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_OFFLINE_QUEUE)
+    } catch {
+      return null
+    }
+  })()
+  if (!raw) return []
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_OFFLINE_QUEUE)
-    if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as PendingAsistenciaRecord[]) : []
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is PendingAsistenciaRecord =>
+        Boolean(item) && typeof item === 'object' && typeof item.id === 'string' && typeof item.rut === 'string',
+    )
   } catch {
+    try {
+      localStorage.setItem(`${STORAGE_KEY_OFFLINE_QUEUE}_corrupt`, raw)
+    } catch {
+      // Ignorar si almacenamiento bloqueado
+    }
     return []
   }
 }

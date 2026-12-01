@@ -86,6 +86,8 @@ export default function DashboardPage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>('T-101')
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0] || INITIAL_PROJECTS[0]
   const [isSyncingApi, setIsSyncingApi] = useState<boolean>(false)
+  const [cloudOnline, setCloudOnline] = useState<boolean | null>(null)
+  const [cloudStatusMsg, setCloudStatusMsg] = useState<string>('')
   const [offlineMode, setOfflineModeState] = useState<boolean>(() => loadOfflineMode())
   const [offlineQueue, setOfflineQueue] = useState<PendingAsistenciaRecord[]>(() => loadOfflineQueue())
   const pendingSyncCount = offlineQueue.length
@@ -144,16 +146,32 @@ export default function DashboardPage() {
       })
       if (res.ok) {
         const json = await res.json()
+        setCloudOnline(true)
+        setCloudStatusMsg('')
         if (Array.isArray(json.datos) && json.datos.length > 0) {
           saveProjects(json.datos)
-          if (showNotice) {
-            setActionNotice('Talleres sincronizados desde la base de datos (/api/talleres).')
-            setTimeout(() => setActionNotice(''), 3500)
-          }
+        }
+        if (showNotice) {
+          setActionNotice('Talleres sincronizados desde la base de datos (/api/talleres).')
+          setTimeout(() => setActionNotice(''), 3500)
+        }
+      } else {
+        const errJson = await res.json().catch(() => ({}))
+        setCloudOnline(false)
+        const errMsg = errJson.mensaje || `Servidor respondió HTTP ${res.status} en /api/talleres.`
+        setCloudStatusMsg(errMsg)
+        if (showNotice) {
+          setActionNotice(errMsg)
+          setTimeout(() => setActionNotice(''), 4000)
         }
       }
     } catch {
-      // Mantener caché local si no hay red
+      setCloudOnline(false)
+      setCloudStatusMsg('Sin conexión con la nube; operando con caché local.')
+      if (showNotice) {
+        setActionNotice('Sin conexión con el servidor; mostrando talleres locales.')
+        setTimeout(() => setActionNotice(''), 4000)
+      }
     } finally {
       setIsSyncingApi(false)
     }
@@ -163,17 +181,31 @@ export default function DashboardPage() {
     let active = true
     const headers = authHeaders(localAuth.token, { Accept: 'application/json' })
     fetch('/api/talleres', { method: 'GET', headers })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!active || !json || !Array.isArray(json.datos) || json.datos.length === 0) return
-        setProjects(json.datos)
-        try {
-          localStorage.setItem('syncpass_projects', JSON.stringify(json.datos))
-        } catch {
-          // Fallback
+      .then(async (res) => ({ ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) }))
+      .then(({ ok, status, json }) => {
+        if (!active) return
+        if (ok) {
+          setCloudOnline(true)
+          setCloudStatusMsg('')
+          if (Array.isArray(json.datos) && json.datos.length > 0) {
+            setProjects(json.datos)
+            try {
+              localStorage.setItem('syncpass_projects', JSON.stringify(json.datos))
+            } catch {
+              // Fallback
+            }
+          }
+        } else {
+          setCloudOnline(false)
+          setCloudStatusMsg(json?.mensaje || `Base de datos no disponible (HTTP ${status}).`)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setCloudOnline(false)
+          setCloudStatusMsg('Modo local activo: sin respuesta del servidor.')
+        }
+      })
 
     fetch('/api/asistencias', { method: 'GET', headers })
       .then((res) => (res.ok ? res.json() : null))
@@ -222,15 +254,26 @@ export default function DashboardPage() {
       const updated = projects.filter((p) => p.id !== projId)
       saveProjects(updated)
       try {
-        await fetch(`/api/talleres?id=${encodeURIComponent(projId)}`, {
+        const res = await fetch(`/api/talleres?id=${encodeURIComponent(projId)}`, {
           method: 'DELETE',
           headers: authHeaders(localAuth.token, { 'Content-Type': 'application/json' }),
         })
+        if (res.ok) {
+          const json = await res.json().catch(() => ({}))
+          if (Array.isArray(json.talleres)) saveProjects(json.talleres)
+          setActionNotice(`Iniciativa "${projName}" eliminada de la base de datos.`)
+        } else {
+          const errJson = await res.json().catch(() => ({}))
+          setActionNotice(
+            errJson.mensaje
+              ? `Eliminado solo localmente (${errJson.mensaje})`
+              : `Eliminado localmente; servidor respondió HTTP ${res.status}.`,
+          )
+        }
       } catch {
-        // ignore
+        setActionNotice(`Eliminado localmente (sin conexión al servidor para eliminar "${projName}").`)
       }
-      setActionNotice(`Iniciativa "${projName}" eliminada de la base de datos.`)
-      setTimeout(() => setActionNotice(''), 3500)
+      setTimeout(() => setActionNotice(''), 4000)
     }
   }
 
@@ -258,16 +301,19 @@ export default function DashboardPage() {
         })
         if (res.ok) {
           const json = await res.json()
-          const list = Array.isArray(json.datos) ? json.datos : Array.isArray(json.talleres) ? json.talleres : null
+          const list = Array.isArray(json.talleres) ? json.talleres : Array.isArray(json.datos) ? json.datos : null
           if (list) saveProjects(list)
+          setActionNotice(`Taller "${formName.trim()}" actualizado en PostgreSQL.`)
+        } else {
+          const errJson = await res.json().catch(() => ({}))
+          setActionNotice(errJson.mensaje ? `Guardado en navegador (${errJson.mensaje})` : `Guardado localmente; servidor respondió HTTP ${res.status}.`)
         }
       } catch {
-        // ignore
+        setActionNotice(`Taller "${formName.trim()}" actualizado localmente (sin conexión con la nube).`)
       }
-      setActionNotice(`Taller "${formName.trim()}" actualizado correctamente.`)
     } else {
       const newProj: CommunityProject = {
-        id: `T-${Date.now().toString().slice(-4)}`,
+        id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `T-${Date.now().toString().slice(-4)}`,
         name: formName.trim(),
         location: formLocation.trim(),
         date: formDate.trim(),
@@ -287,15 +333,18 @@ export default function DashboardPage() {
         })
         if (res.ok) {
           const json = await res.json()
-          const list = Array.isArray(json.datos) ? json.datos : Array.isArray(json.talleres) ? json.talleres : null
+          const list = Array.isArray(json.talleres) ? json.talleres : Array.isArray(json.datos) ? json.datos : null
           if (list) saveProjects(list)
+          setActionNotice(`Taller "${formName.trim()}" creado y sincronizado en PostgreSQL.`)
+        } else {
+          const errJson = await res.json().catch(() => ({}))
+          setActionNotice(errJson.mensaje ? `Creado en caché local (${errJson.mensaje})` : `Creado localmente; servidor respondió HTTP ${res.status}.`)
         }
       } catch {
-        // ignore
+        setActionNotice(`Taller "${formName.trim()}" creado solo localmente (sin red).`)
       }
-      setActionNotice(`Taller "${formName.trim()}" creado y disponible en la App Móvil.`)
     }
-    setTimeout(() => setActionNotice(''), 3500)
+    setTimeout(() => setActionNotice(''), 4000)
   }
 
   // Estados de Notificaciones Push
@@ -536,7 +585,7 @@ export default function DashboardPage() {
         headers: authHeaders(localAuth.token, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           tallerId: selectedProject.id,
-          rutBeneficiario: 'BEN-00101',
+          rutBeneficiario: localAuth.user?.email ? `USR-${localAuth.user.email.slice(0, 14)}` : 'BEN-00101',
           calificacionEstrellas: surveyRating,
           utilidad: 4,
           comentarios: surveyComment || 'Muy buen taller comunitario',
@@ -545,7 +594,8 @@ export default function DashboardPage() {
         }),
       })
       if (!res.ok) {
-        setActionNotice(`No se pudo guardar la encuesta (HTTP ${res.status}).`)
+        const errJson = await res.json().catch(() => ({}))
+        setActionNotice(errJson.mensaje || `No se pudo guardar la encuesta (HTTP ${res.status}).`)
         setTimeout(() => setActionNotice(''), 4000)
         return
       }
@@ -593,9 +643,22 @@ export default function DashboardPage() {
             Gestión de jornadas comunitarias, asistencia por QR y encuestas · Duoc UC
           </p>
           <div className={styles.telemetryBadges}>
-            <span className={styles.telemetryPill}>
-              <span className={styles.liveDot} />
-              <span>Conectado con la nube</span>
+            <span
+              className={styles.telemetryPill}
+              title={cloudStatusMsg || undefined}
+              style={cloudOnline === false ? { color: '#f59e0b', borderColor: 'rgba(245, 158, 11, 0.35)' } : undefined}
+            >
+              <span
+                className={styles.liveDot}
+                style={cloudOnline === false ? { background: '#f59e0b', boxShadow: '0 0 8px rgba(245, 158, 11, 0.6)' } : undefined}
+              />
+              <span>
+                {cloudOnline === null
+                  ? 'Verificando nube...'
+                  : cloudOnline
+                    ? 'Conectado con la nube'
+                    : 'Modo local (nube no disponible)'}
+              </span>
             </span>
             <span className={styles.telemetryPill}>
               <span>Lector QR y RUT activo</span>
@@ -706,9 +769,16 @@ export default function DashboardPage() {
             </div>
 
             <div className={styles.radarStationsGrid}>
-              {projects.map((proj) => {
+              {projects.map((proj, idx) => {
                 const isSelected = proj.id === selectedProjectId
-                const pct = Math.round((proj.attendeesCount / proj.capacity) * 100)
+                const safeCap = Math.max(1, proj.capacity || 1)
+                const pct = Math.min(100, Math.round((proj.attendeesCount / safeCap) * 100))
+                const coords =
+                  idx % 3 === 0
+                    ? 'LAT -33.5218 · LON -70.5982'
+                    : idx % 3 === 1
+                      ? 'LAT -33.5841 · LON -70.5750'
+                      : 'LAT -33.6012 · LON -70.7024'
                 return (
                   <div
                     key={proj.id}
@@ -721,7 +791,7 @@ export default function DashboardPage() {
                   >
                     <div className={styles.stationHeader}>
                       <span className={styles.stationCoords}>
-                        {proj.id === 'p1' ? 'LAT -33.5218 · LON -70.5982' : proj.id === 'p2' ? 'LAT -33.5841 · LON -70.5750' : 'LAT -33.6012 · LON -70.7024'}
+                        {coords}
                       </span>
                       <span
                         className={styles.statusPill}
@@ -884,7 +954,8 @@ export default function DashboardPage() {
 
           <div className={styles.projectGrid}>
             {filteredProjects.map((proj) => {
-              const percent = Math.round((proj.attendeesCount / proj.capacity) * 100)
+              const safeCap = Math.max(1, proj.capacity || 1)
+              const percent = Math.min(100, Math.round((proj.attendeesCount / safeCap) * 100))
               const isSelected = proj.id === selectedProjectId
               return (
                 <div
@@ -1345,9 +1416,28 @@ export default function DashboardPage() {
                 <h4 style={{ fontSize: '1.05rem', color: 'var(--brand-emerald)', marginBottom: '0.25rem' }}>
                   ¡Muchas gracias por tu valoración!
                 </h4>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
                   Tu calificación fue registrada y sincronizada en el panel de Duoc UC.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSurveySubmitted(false)
+                    setSurveyComment('')
+                  }}
+                  style={{
+                    background: 'var(--bg-card)',
+                    color: 'var(--text-main)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '8px',
+                    padding: '0.5rem 1rem',
+                    fontWeight: 600,
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Evaluar otro taller
+                </button>
               </div>
             ) : (
               <form onSubmit={handleSurveySubmit}>
@@ -1629,7 +1719,10 @@ export default function DashboardPage() {
                   style={{
                     fontSize: '0.82rem',
                     fontWeight: 600,
-                    color: pushStatus.startsWith('Error') ? 'var(--brand-rose)' : 'var(--brand-emerald)',
+                    color:
+                      pushStatus.startsWith('Error') || pushStatus.startsWith('No se pudo')
+                        ? '#ef4444'
+                        : 'var(--brand-emerald)',
                   }}
                 >
                   {pushStatus}

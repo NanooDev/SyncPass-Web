@@ -1,6 +1,15 @@
 import crypto from 'node:crypto'
 import { applyCors, normalizeRoles, signSessionJwt } from './_lib/auth.js'
-import { SUPABASE_URL, getSupabaseKey, supabaseHeaders } from './_lib/supabase.js'
+import {
+  SUPABASE_URL,
+  SupabaseUnavailableError,
+  getSupabaseKey,
+  respondWithApiError,
+  supabaseFetch,
+  supabaseHeaders,
+} from './_lib/supabase.js'
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function mapDbRole(rol) {
   const normalized = normalizeRoles([rol])
@@ -26,28 +35,29 @@ function mapRoleToDb(role) {
 
 async function lookupRoleInDatabase(email) {
   if (!getSupabaseKey() || !email) return null
-  try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/usuario?correo=eq.${encodeURIComponent(email)}&select=id_usuario,nombre,correo,rol,activo`,
-      { headers: supabaseHeaders() },
-    )
-    if (!res.ok) return null
-    const rows = await res.json()
-    if (!Array.isArray(rows) || !rows[0]) return null
-    return rows[0]
-  } catch {
+  const res = await supabaseFetch(
+    `${SUPABASE_URL}/rest/v1/usuario?correo=eq.${encodeURIComponent(email)}&select=id_usuario,nombre,correo,rol,activo`,
+    { headers: supabaseHeaders() },
+  )
+  if (!res.ok) {
+    if (res.status >= 500) {
+      throw new SupabaseUnavailableError('No se pudo verificar el rol de usuario en Supabase.', 503)
+    }
     return null
   }
+  const rows = await res.json()
+  if (!Array.isArray(rows) || !rows[0]) return null
+  return rows[0]
 }
 
 async function handleLogin(req, res, body) {
   const email = (String(body.email || '').trim() || String(body.username || '').trim()).toLowerCase()
   const password = String(body.password || '')
 
-  if (!email || !password || password.length < 6) {
+  if (!email || !EMAIL_REGEX.test(email) || !password || password.length < 6) {
     res.status(400).json({
       success: false,
-      mensaje: 'Credenciales incompletas: ingresa correo y contraseña (mín. 6 caracteres).',
+      mensaje: 'Credenciales inválidas: ingresa un correo válido y contraseña (mín. 6 caracteres).',
     })
     return
   }
@@ -56,12 +66,12 @@ async function handleLogin(req, res, body) {
   if (!key) {
     res.status(503).json({
       success: false,
-      mensaje: 'Servicio de autenticación no configurado en el servidor.',
+      mensaje: 'Servicio de autenticación no configurado en el servidor (SUPABASE_KEY faltante).',
     })
     return
   }
 
-  const authRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+  const authRes = await supabaseFetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: {
       apikey: key,
@@ -72,9 +82,21 @@ async function handleLogin(req, res, body) {
 
   if (!authRes.ok) {
     const errJson = await authRes.json().catch(() => ({}))
+    const rawMsg = String(errJson.error_description || errJson.msg || errJson.message || '')
+    if (authRes.status >= 500) {
+      res.status(503).json({
+        success: false,
+        mensaje: 'El servicio de autenticación (Supabase Auth) no está disponible temporalmente.',
+      })
+      return
+    }
+    const isUnconfirmed =
+      errJson.error_code === 'email_not_confirmed' || /email not confirmed/i.test(rawMsg)
     res.status(401).json({
       success: false,
-      mensaje: errJson.error_description || errJson.msg || 'Correo o contraseña incorrectos.',
+      mensaje: isUnconfirmed
+        ? 'Debes confirmar tu correo electrónico antes de iniciar sesión.'
+        : 'Correo o contraseña incorrectos.',
     })
     return
   }
@@ -84,7 +106,7 @@ async function handleLogin(req, res, body) {
   if (dbUser && dbUser.activo === false) {
     res.status(403).json({
       success: false,
-      mensaje: 'Tu cuenta se encuentra desactivada.',
+      mensaje: 'Tu cuenta se encuentra desactivada. Contacta al Administrador.',
     })
     return
   }
@@ -96,7 +118,16 @@ async function handleLogin(req, res, body) {
   const name = dbUser?.nombre || authData.user?.user_metadata?.nombre || email.split('@')[0]
   const id = dbUser?.id_usuario || authData.user?.id || crypto.randomUUID()
 
-  const accessToken = signSessionJwt({ id, email, name, roles: [role] })
+  let accessToken
+  try {
+    accessToken = signSessionJwt({ id, email, name, roles: [role] })
+  } catch (err) {
+    throw new SupabaseUnavailableError(
+      err instanceof Error ? err.message : 'Error de configuración de firma de sesión en el servidor.',
+      503,
+    )
+  }
+
   res.status(200).json({
     success: true,
     access_token: accessToken,
@@ -116,10 +147,10 @@ async function handleRegister(req, res, body) {
   const email = String(body.email || '').trim().toLowerCase()
   const password = String(body.password || '')
 
-  if (!nombre || !email || password.length < 6) {
+  if (nombre.length < 2 || !EMAIL_REGEX.test(email) || password.length < 6) {
     res.status(400).json({
       success: false,
-      mensaje: 'Completa nombre, correo válido y contraseña (mín. 6 caracteres).',
+      mensaje: 'Completa nombre completo, correo válido y contraseña (mín. 6 caracteres).',
     })
     return
   }
@@ -128,7 +159,7 @@ async function handleRegister(req, res, body) {
   if (!key) {
     res.status(503).json({
       success: false,
-      mensaje: 'Servicio de registro no configurado en el servidor.',
+      mensaje: 'Servicio de registro no configurado en el servidor (SUPABASE_KEY faltante).',
     })
     return
   }
@@ -136,7 +167,7 @@ async function handleRegister(req, res, body) {
   // Registro público nunca puede auto-otorgarse roles elevados (solo un Administrador desde /api/usuarios)
   const assignedRole = 'attendee'
 
-  const signupRes = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+  const signupRes = await supabaseFetch(`${SUPABASE_URL}/auth/v1/signup`, {
     method: 'POST',
     headers: {
       apikey: key,
@@ -151,15 +182,34 @@ async function handleRegister(req, res, body) {
 
   const signupData = await signupRes.json().catch(() => ({}))
   if (!signupRes.ok) {
-    res.status(signupRes.status === 422 || signupRes.status === 400 ? 400 : 502).json({
+    const rawMsg = String(signupData.msg || signupData.error_description || signupData.message || '')
+    if (signupRes.status >= 500) {
+      res.status(503).json({
+        success: false,
+        mensaje: 'El servidor de registro o base de datos no está disponible temporalmente.',
+      })
+      return
+    }
+    const isDuplicate =
+      signupRes.status === 409 ||
+      signupData.error_code === 'user_already_exists' ||
+      /already registered|already exists/i.test(rawMsg)
+    if (isDuplicate) {
+      res.status(409).json({
+        success: false,
+        mensaje: 'Ya existe una cuenta registrada con ese correo electrónico.',
+      })
+      return
+    }
+    res.status(signupRes.status >= 400 && signupRes.status < 500 ? 400 : 502).json({
       success: false,
-      mensaje: signupData.msg || signupData.error_description || 'No se pudo completar el registro.',
+      mensaje: rawMsg || 'No se pudo completar el registro con los datos ingresados.',
     })
     return
   }
 
   const userId = signupData.user?.id || crypto.randomUUID()
-  await fetch(`${SUPABASE_URL}/rest/v1/usuario`, {
+  await supabaseFetch(`${SUPABASE_URL}/rest/v1/usuario`, {
     method: 'POST',
     headers: supabaseHeaders({ Prefer: 'resolution=ignore-duplicates' }),
     body: JSON.stringify({
@@ -169,11 +219,21 @@ async function handleRegister(req, res, body) {
       rol: mapRoleToDb(assignedRole),
       activo: true,
     }),
-  }).catch(() => {})
+  }).catch((profileErr) => {
+    console.warn('No se pudo sincronizar fila en tabla usuario:', profileErr?.message || profileErr)
+  })
 
-  const accessToken = signupData.access_token
-    ? signSessionJwt({ id: userId, email, name: nombre, roles: [assignedRole] })
-    : undefined
+  let accessToken
+  if (signupData.access_token) {
+    try {
+      accessToken = signSessionJwt({ id: userId, email, name: nombre, roles: [assignedRole] })
+    } catch (err) {
+      throw new SupabaseUnavailableError(
+        err instanceof Error ? err.message : 'Error de configuración de sesión en el servidor.',
+        503,
+      )
+    }
+  }
 
   res.status(201).json({
     success: true,
@@ -204,9 +264,6 @@ export default async function handler(req, res) {
     }
     await handleLogin(req, res, body)
   } catch (err) {
-    res.status(500).json({
-      success: false,
-      mensaje: err instanceof Error ? err.message : 'Error interno de autenticación',
-    })
+    respondWithApiError(res, err, 'Error interno de autenticación', true)
   }
 }

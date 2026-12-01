@@ -149,6 +149,7 @@ export async function apiLogin(
 
 export async function apiRegister(payload: RegisterRequestPayload): Promise<AuthApiResponse<AuthSessionData>> {
   const requestBody = {
+    action: 'register',
     email: payload.email,
     password: payload.password,
     nombre: payload.nombre,
@@ -162,7 +163,9 @@ export async function apiRegister(payload: RegisterRequestPayload): Promise<Auth
         (json.mensaje as string) ||
         (json.message as string) ||
         (json.error as string) ||
-        `No se pudo completar el registro (HTTP ${status})`,
+        (status >= 500
+          ? `Servicio de registro o base de datos no disponible (HTTP ${status})`
+          : `No se pudo completar el registro (HTTP ${status})`),
     }
   }
   return {

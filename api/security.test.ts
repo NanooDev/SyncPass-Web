@@ -166,4 +166,78 @@ describe('Seguridad uniforme y RBAC en Vercel API (/api/*)', () => {
     expect(resReg.statusCode).toBe(201)
     expect(resReg.body.data.user.roles).toEqual(['attendee'])
   })
+
+  it('devuelve 503 claro (no 500 fetch failed) cuando Supabase falla por DNS ENOTFOUND y mapea errores de registro/notificar', async () => {
+    process.env.SUPABASE_KEY = 'test-server-key'
+    const dnsError = Object.assign(new TypeError('fetch failed'), {
+      cause: { code: 'ENOTFOUND' },
+    })
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(dnsError))
+
+    const resRegDns = createMockRes()
+    await authHandler(
+      {
+        method: 'POST',
+        url: '/api/auth',
+        body: { action: 'register', nombre: 'Mariano Acevedo', email: 'mariano@duocuc.cl', password: 'Password123' },
+      } as any,
+      resRegDns,
+    )
+    expect(resRegDns.statusCode).toBe(503)
+    expect(resRegDns.body.mensaje).toMatch(/DNS|pausado|Supabase/i)
+
+    const resLoginDns = createMockRes()
+    await authHandler(
+      {
+        method: 'POST',
+        url: '/api/auth/login',
+        body: { email: 'mariano@duocuc.cl', password: 'Password123' },
+      } as any,
+      resLoginDns,
+    )
+    expect(resLoginDns.statusCode).toBe(503)
+    expect(resLoginDns.body.mensaje).toMatch(/DNS|pausado|Supabase/i)
+
+    const adminToken = signSessionJwt({ id: 'a1', email: 'admin@duocuc.cl', roles: ['admin'] })
+    const resTalleresDns = createMockRes()
+    await talleresHandler(
+      { method: 'GET', headers: { authorization: `Bearer ${adminToken}` } } as any,
+      resTalleresDns,
+    )
+    expect(resTalleresDns.statusCode).toBe(503)
+
+    // Registro duplicado -> HTTP 409
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: async () => ({ error_code: 'user_already_exists', msg: 'User already registered' }),
+      }),
+    )
+    const resDup = createMockRes()
+    await authHandler(
+      {
+        method: 'POST',
+        url: '/api/auth/registro',
+        body: { nombre: 'Mariano', email: 'mariano@duocuc.cl', password: 'Password123' },
+      } as any,
+      resDup,
+    )
+    expect(resDup.statusCode).toBe(409)
+    expect(resDup.body.mensaje).toMatch(/ya existe/i)
+
+    // Prioridad numérica en /api/notificar
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }))
+    const resNotifyNum = createMockRes()
+    await notificarHandler(
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${adminToken}` },
+        body: { email: 'vol@duocuc.cl', title: 'Aviso', message: 'Reunion', priority: 4 },
+      } as any,
+      resNotifyNum,
+    )
+    expect(resNotifyNum.statusCode).toBe(200)
+  })
 })

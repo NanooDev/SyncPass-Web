@@ -166,9 +166,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const currentRedirectUri = `${window.location.origin}/`
     const exchangePromise =
-      expectedState && returnedState !== expectedState
+      !expectedState || returnedState !== expectedState
         ? Promise.reject(
-            new Error('Validación de estado OAuth inválida (posible CSRF). Inicia sesión nuevamente.'),
+            new Error('Validación de estado OAuth inválida o ausente (posible CSRF). Inicia sesión nuevamente.'),
           )
         : exchangeCodeForTokens(COGNITO_DOMAIN, COGNITO_CLIENT_ID, currentRedirectUri, code, verifier)
 

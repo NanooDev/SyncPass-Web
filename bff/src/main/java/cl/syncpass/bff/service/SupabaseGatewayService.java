@@ -28,8 +28,12 @@ public class SupabaseGatewayService {
         String baseUrl = (props.url() == null || props.url().isBlank())
                 ? "https://nxbsqkpnkawbkdksmnym.supabase.co"
                 : props.url();
+        var requestFactory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(8000);
+        requestFactory.setReadTimeout(8000);
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
                 .build();
     }
 

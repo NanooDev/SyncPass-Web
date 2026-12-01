@@ -1,9 +1,23 @@
 import crypto from 'node:crypto'
 import { applyCors, requireAuth } from './_lib/auth.js'
-import { SUPABASE_URL, requireSupabaseConfigured, supabaseHeaders } from './_lib/supabase.js'
+import {
+  SUPABASE_URL,
+  SupabaseUnavailableError,
+  requireSupabaseConfigured,
+  respondWithApiError,
+  supabaseFetch,
+  supabaseHeaders,
+} from './_lib/supabase.js'
 
 const DEFAULT_PROYECTO_ID = '00000000-0000-0000-0001-000000000001'
 const DEFAULT_COORDINADOR_ID = '00000000-0000-0000-0000-000000000002'
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function resolveIsoTimestamp(raw) {
+  if (!raw) return new Date().toISOString()
+  const parsed = new Date(raw)
+  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString()
+}
 
 function mapStatusFromDb(estado) {
   switch (String(estado || '').toLowerCase()) {
@@ -61,13 +75,13 @@ function mapRowToFrontend(row) {
 }
 
 async function fetchAllFromSupabase() {
-  const res = await fetch(
+  const res = await supabaseFetch(
     `${SUPABASE_URL}/rest/v1/evento_taller?select=*&order=created_at.desc`,
     { headers: supabaseHeaders() }
   )
   if (!res.ok) {
     const errText = await res.text()
-    throw new Error(`Supabase GET evento_taller (${res.status}): ${errText}`)
+    throw new SupabaseUnavailableError(`Supabase GET evento_taller (${res.status}): ${errText}`, res.status >= 500 ? 503 : 502)
   }
   const rows = await res.json()
   return Array.isArray(rows) ? rows.map(mapRowToFrontend) : []
@@ -100,20 +114,21 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
 
     if (req.method === 'POST') {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-      const id_evento = uuidRegex.test(String(body.id || '')) ? body.id : crypto.randomUUID()
+      const id_evento = UUID_REGEX.test(String(body.id || '')) ? body.id : crypto.randomUUID()
       const nombre_actividad = String(body.name || body.nombre || 'Nuevo Taller Territorial').trim()
       const recinto = String(body.location || body.lugar || 'Sede Comunitaria Duoc UC').trim()
-      const cupos_maximos = Math.max(1, Number(body.capacity ?? body.cuposMaximos ?? 30))
+      const rawCap = Number(body.capacity ?? body.cuposMaximos ?? 30)
+      const cupos_maximos = Number.isFinite(rawCap) ? Math.max(1, Math.round(rawCap)) : 30
       const estado = mapStatusToDb(body.status || body.estado || 'Activo')
       const qr_evento = body.qrCode || body.codigoQr || `EVT-${id_evento.slice(0, 8).toUpperCase()}`
+      const fecha_hora_programada = resolveIsoTimestamp(body.fechaIso || body.dateIso)
 
       const insertPayload = {
         id_evento,
         id_proyecto: DEFAULT_PROYECTO_ID,
         id_coordinador: DEFAULT_COORDINADOR_ID,
         nombre_actividad,
-        fecha_hora_programada: new Date().toISOString(),
+        fecha_hora_programada,
         cupos_maximos,
         recinto,
         direccion: recinto,
@@ -121,7 +136,7 @@ export default async function handler(req, res) {
         estado,
       }
 
-      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/evento_taller`, {
+      const insertRes = await supabaseFetch(`${SUPABASE_URL}/rest/v1/evento_taller`, {
         method: 'POST',
         headers: supabaseHeaders({ Prefer: 'return=representation' }),
         body: JSON.stringify(insertPayload),
@@ -129,7 +144,8 @@ export default async function handler(req, res) {
 
       if (!insertRes.ok) {
         const errText = await insertRes.text()
-        throw new Error(`Supabase POST evento_taller (${insertRes.status}): ${errText}`)
+        const status = insertRes.status >= 500 ? 503 : insertRes.status === 409 ? 409 : 400
+        throw new SupabaseUnavailableError(`Error al crear taller en Supabase (${insertRes.status}): ${errText}`, status)
       }
 
       const insertedRows = await insertRes.json()
@@ -149,9 +165,13 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PUT') {
-      const targetId = body.id || req.query?.id
+      const targetId = String(body.id || req.query?.id || '').trim()
       if (!targetId) {
         res.status(400).json({ exito: false, mensaje: 'Se requiere el ID del taller para actualizar' })
+        return
+      }
+      if (!UUID_REGEX.test(targetId)) {
+        res.status(404).json({ exito: false, mensaje: 'El taller seleccionado es local y no existe en PostgreSQL.' })
         return
       }
 
@@ -163,14 +183,17 @@ export default async function handler(req, res) {
         patchPayload.direccion = loc
       }
       if (body.capacity !== undefined || body.cuposMaximos !== undefined) {
-        patchPayload.cupos_maximos = Math.max(1, Number(body.capacity ?? body.cuposMaximos))
+        const cap = Number(body.capacity ?? body.cuposMaximos)
+        if (Number.isFinite(cap)) {
+          patchPayload.cupos_maximos = Math.max(1, Math.round(cap))
+        }
       }
       if (body.status || body.estado) {
         patchPayload.estado = mapStatusToDb(body.status || body.estado)
       }
       patchPayload.updated_at = new Date().toISOString()
 
-      const patchRes = await fetch(
+      const patchRes = await supabaseFetch(
         `${SUPABASE_URL}/rest/v1/evento_taller?id_evento=eq.${encodeURIComponent(targetId)}`,
         {
           method: 'PATCH',
@@ -181,11 +204,16 @@ export default async function handler(req, res) {
 
       if (!patchRes.ok) {
         const errText = await patchRes.text()
-        throw new Error(`Supabase PATCH evento_taller (${patchRes.status}): ${errText}`)
+        const status = patchRes.status >= 500 ? 503 : 400
+        throw new SupabaseUnavailableError(`Error al actualizar taller (${patchRes.status}): ${errText}`, status)
       }
 
       const updatedRows = await patchRes.json()
-      const updatedItem = Array.isArray(updatedRows) && updatedRows[0] ? mapRowToFrontend(updatedRows[0]) : null
+      if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+        res.status(404).json({ exito: false, mensaje: 'Taller no encontrado en PostgreSQL.' })
+        return
+      }
+      const updatedItem = mapRowToFrontend(updatedRows[0])
       const talleres = await fetchAllFromSupabase()
 
       res.status(200).json({
@@ -198,23 +226,41 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
-      const targetId = req.query?.id || body?.id
+      const targetId = String(req.query?.id || body?.id || '').trim()
       if (!targetId) {
         res.status(400).json({ exito: false, mensaje: 'Se requiere el ID del taller para eliminar' })
         return
       }
+      if (!UUID_REGEX.test(targetId)) {
+        res.status(404).json({ exito: false, mensaje: 'El taller seleccionado es solo local y no existe en PostgreSQL.' })
+        return
+      }
 
-      const delRes = await fetch(
+      const delRes = await supabaseFetch(
         `${SUPABASE_URL}/rest/v1/evento_taller?id_evento=eq.${encodeURIComponent(targetId)}`,
         {
           method: 'DELETE',
-          headers: supabaseHeaders(),
+          headers: supabaseHeaders({ Prefer: 'return=representation' }),
         }
       )
 
       if (!delRes.ok) {
         const errText = await delRes.text()
-        throw new Error(`Supabase DELETE evento_taller (${delRes.status}): ${errText}`)
+        if (delRes.status === 409 || /23503|foreign key|violates/i.test(errText)) {
+          res.status(409).json({
+            exito: false,
+            mensaje: 'No se puede eliminar este taller porque ya tiene asistencias o encuestas registradas.',
+          })
+          return
+        }
+        const status = delRes.status >= 500 ? 503 : 400
+        throw new SupabaseUnavailableError(`Error al eliminar taller (${delRes.status}): ${errText}`, status)
+      }
+
+      const deletedRows = await delRes.json().catch(() => [])
+      if (Array.isArray(deletedRows) && deletedRows.length === 0) {
+        res.status(404).json({ exito: false, mensaje: 'Taller no encontrado en PostgreSQL.' })
+        return
       }
 
       const talleres = await fetchAllFromSupabase()
@@ -229,9 +275,6 @@ export default async function handler(req, res) {
 
     res.status(405).json({ exito: false, mensaje: 'Método no permitido' })
   } catch (err) {
-    res.status(500).json({
-      exito: false,
-      mensaje: err instanceof Error ? err.message : 'Error interno del servidor',
-    })
+    respondWithApiError(res, err, 'Error interno del servidor en /api/talleres')
   }
 }

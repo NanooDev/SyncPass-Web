@@ -5,7 +5,24 @@ const NTFY_BASE_URL = 'https://ntfy.sh'
 const TOPIC_PREFIX = 'app_vibe_'
 const TOPIC_HASH_LENGTH = 20
 const VALID_TOPIC_REGEX = /^app_vibe_[a-z0-9_]{4,40}$/
+const NUMERIC_TO_PRIORITY = {
+  1: 'min',
+  2: 'low',
+  3: 'default',
+  4: 'high',
+  5: 'urgent',
+}
 const VALID_PRIORITIES = new Set(['min', 'low', 'default', 'high', 'urgent'])
+
+function normalizePriority(raw) {
+  const str = String(raw ?? 'high').trim().toLowerCase()
+  if (VALID_PRIORITIES.has(str)) return str
+  const num = Number(str)
+  if (Number.isInteger(num) && NUMERIC_TO_PRIORITY[num]) {
+    return NUMERIC_TO_PRIORITY[num]
+  }
+  return 'high'
+}
 
 function deriveTopic(email) {
   const normalized = String(email || '').trim().toLowerCase()
@@ -54,11 +71,11 @@ export default async function handler(req, res) {
         })
         return
       }
-      const rawPriority = String(body.priority || 'high').toLowerCase()
-      const priority = VALID_PRIORITIES.has(rawPriority) ? rawPriority : 'high'
+      const priority = normalizePriority(body.priority)
 
       const ntfyRes = await fetch(`${NTFY_BASE_URL}/${encodeURIComponent(topic)}`, {
         method: 'POST',
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
         headers: {
           Title: title,
           Priority: priority,

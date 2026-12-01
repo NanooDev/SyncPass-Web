@@ -51,14 +51,16 @@ class UserControllerTest {
         when(supabase.select(anyString())).thenReturn(List.of(
                 Map.of("id_usuario", "1", "correo", "admin@duocuc.cl", "rol", "administrador"),
                 Map.of("id_usuario", "2", "correo", "docente@duocuc.cl", "rol", "docente"),
-                Map.of("id_usuario", "3", "correo", "voluntario@duocuc.cl", "rol", "estudiante_voluntario")));
+                Map.of("id_usuario", "3", "correo", "voluntario@duocuc.cl", "rol", "estudiante_voluntario"),
+                Map.of("id_usuario", "4", "correo", "vecino@comunidad.cl", "rol", "beneficiario")));
 
         mockMvc.perform(get("/api/users")
                         .with(jwt().jwt(jwt -> jwt.claim(rolesClaim, List.of("admin")))
                                 .authorities(new SimpleGrantedAuthority("ROLE_admin"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$", hasSize(4)))
                 .andExpect(jsonPath("$[0].email").value("admin@duocuc.cl"))
-                .andExpect(jsonPath("$[0].role").value("admin"));
+                .andExpect(jsonPath("$[0].role").value("admin"))
+                .andExpect(jsonPath("$[3].role").value("attendee"));
     }
 }

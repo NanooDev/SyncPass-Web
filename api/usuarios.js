@@ -1,6 +1,15 @@
 import crypto from 'node:crypto'
 import { applyCors, requireAuth } from './_lib/auth.js'
-import { SUPABASE_URL, requireSupabaseConfigured, supabaseHeaders } from './_lib/supabase.js'
+import {
+  SUPABASE_URL,
+  SupabaseUnavailableError,
+  requireSupabaseConfigured,
+  respondWithApiError,
+  supabaseFetch,
+  supabaseHeaders,
+} from './_lib/supabase.js'
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function mapRoleFromDb(rol) {
   switch (String(rol || '').toLowerCase()) {
@@ -47,13 +56,14 @@ function mapRowToFrontend(row) {
 }
 
 async function fetchAllUsersFromSupabase() {
-  const res = await fetch(
+  const res = await supabaseFetch(
     `${SUPABASE_URL}/rest/v1/usuario?select=*&order=created_at.desc`,
     { headers: supabaseHeaders() }
   )
   if (!res.ok) {
     const errText = await res.text()
-    throw new Error(`Supabase GET usuario (${res.status}): ${errText}`)
+    const status = res.status >= 500 ? 503 : 502
+    throw new SupabaseUnavailableError(`Supabase GET usuario (${res.status}): ${errText}`, status)
   }
   const rows = await res.json()
   return Array.isArray(rows) ? rows.map(mapRowToFrontend) : []
@@ -82,17 +92,18 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
 
     if (req.method === 'POST') {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-      const id_usuario = uuidRegex.test(String(body.id || '')) ? body.id : crypto.randomUUID()
+      const id_usuario = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(body.id || ''))
+        ? body.id
+        : crypto.randomUUID()
       const correo = String(body.email || body.correo || '').trim().toLowerCase()
-      if (!correo) {
-        res.status(400).json({ exito: false, mensaje: 'Correo electrónico requerido' })
+      if (!correo || !EMAIL_REGEX.test(correo)) {
+        res.status(400).json({ exito: false, mensaje: 'Correo electrónico válido requerido' })
         return
       }
       const nombre = String(body.nombre || body.name || correo.split('@')[0] || 'Usuario SyncPass').trim()
       const rol = mapRoleToDb(body.role || (Array.isArray(body.roles) ? body.roles[0] : 'volunteer'))
 
-      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/usuario`, {
+      const insertRes = await supabaseFetch(`${SUPABASE_URL}/rest/v1/usuario`, {
         method: 'POST',
         headers: supabaseHeaders({ Prefer: 'return=representation' }),
         body: JSON.stringify({
@@ -106,7 +117,12 @@ export default async function handler(req, res) {
 
       if (!insertRes.ok) {
         const errText = await insertRes.text()
-        throw new Error(`Supabase POST usuario (${insertRes.status}): ${errText}`)
+        if (insertRes.status === 409 || /duplicate|unique/i.test(errText)) {
+          res.status(409).json({ exito: false, mensaje: 'Ya existe un usuario con ese correo electrónico.' })
+          return
+        }
+        const status = insertRes.status >= 500 ? 503 : 400
+        throw new SupabaseUnavailableError(`Error al registrar usuario (${insertRes.status}): ${errText}`, status)
       }
 
       const insertedRows = await insertRes.json()
@@ -132,7 +148,7 @@ export default async function handler(req, res) {
       }
       const activo = body.activo !== undefined ? Boolean(body.activo) : true
 
-      const patchRes = await fetch(
+      const patchRes = await supabaseFetch(
         `${SUPABASE_URL}/rest/v1/usuario?id_usuario=eq.${encodeURIComponent(targetId)}`,
         {
           method: 'PATCH',
@@ -143,10 +159,15 @@ export default async function handler(req, res) {
 
       if (!patchRes.ok) {
         const errText = await patchRes.text()
-        throw new Error(`Supabase PATCH usuario (${patchRes.status}): ${errText}`)
+        const status = patchRes.status >= 500 ? 503 : 400
+        throw new SupabaseUnavailableError(`Error al actualizar usuario (${patchRes.status}): ${errText}`, status)
       }
 
       const updatedRows = await patchRes.json()
+      if (Array.isArray(updatedRows) && updatedRows.length === 0) {
+        res.status(404).json({ exito: false, mensaje: 'Usuario no encontrado en PostgreSQL.' })
+        return
+      }
       const updatedUser = Array.isArray(updatedRows) && updatedRows[0] ? mapRowToFrontend(updatedRows[0]) : null
       const usuarios = await fetchAllUsersFromSupabase()
 
@@ -166,17 +187,18 @@ export default async function handler(req, res) {
         return
       }
 
-      const delRes = await fetch(
+      const delRes = await supabaseFetch(
         `${SUPABASE_URL}/rest/v1/usuario?id_usuario=eq.${encodeURIComponent(targetId)}`,
         {
           method: 'DELETE',
-          headers: supabaseHeaders(),
+          headers: supabaseHeaders({ Prefer: 'return=representation' }),
         }
       )
 
       if (!delRes.ok) {
         const errText = await delRes.text()
-        throw new Error(`Supabase DELETE usuario (${delRes.status}): ${errText}`)
+        const status = delRes.status === 409 ? 409 : delRes.status >= 500 ? 503 : 400
+        throw new SupabaseUnavailableError(`Error al eliminar usuario (${delRes.status}): ${errText}`, status)
       }
 
       const usuarios = await fetchAllUsersFromSupabase()
@@ -191,9 +213,6 @@ export default async function handler(req, res) {
 
     res.status(405).json({ exito: false, mensaje: 'Método no permitido' })
   } catch (err) {
-    res.status(500).json({
-      exito: false,
-      mensaje: err instanceof Error ? err.message : 'Error interno del servidor',
-    })
+    respondWithApiError(res, err, 'Error interno del servidor en /api/usuarios')
   }
 }

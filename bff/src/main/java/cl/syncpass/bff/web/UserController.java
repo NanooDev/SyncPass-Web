@@ -36,6 +36,7 @@ public class UserController {
         return switch (dbRole.toLowerCase()) {
             case "administrador", "admin" -> "admin";
             case "docente", "coordinator" -> "coordinator";
+            case "beneficiario", "attendee", "vecino" -> "attendee";
             default -> "volunteer";
         };
     }

@@ -78,8 +78,14 @@ export default function LoginPage() {
     e.preventDefault()
     setRegErrorMsg('')
     setRegSuccessMsg('')
-    if (!regNombre.trim() || !regEmail.trim() || !regPassword) {
+    const cleanName = regNombre.trim()
+    const cleanEmail = regEmail.trim().toLowerCase()
+    if (!cleanName || !cleanEmail || !regPassword) {
       setRegErrorMsg('Por favor completa todos los campos para crear tu cuenta.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setRegErrorMsg('Ingresa un correo electrónico con formato válido (ej: nombre@duocuc.cl).')
       return
     }
     if (regPassword.length < 6) {
@@ -498,7 +504,7 @@ export default function LoginPage() {
                   marginBottom: '0.35rem',
                 }}
               >
-                Perfil solicitado (inicia como Beneficiario hasta aprobación)
+                Perfil solicitado (toda cuenta nueva inicia como Beneficiario; un Admin aprueba roles)
               </label>
               <select
                 id="reg-role"
