@@ -5,13 +5,14 @@ import LoginPage from './LoginPage.tsx'
 const mockLoginWithToken = vi.fn().mockReturnValue(true)
 const mockLoginCognito = vi.fn()
 const mockClearAuthError = vi.fn()
+let mockAuthError: string | null = null
 
 vi.mock('../../hooks/use-auth/useAuth.ts', () => ({
   useAuth: () => ({
     loginWithCognito: mockLoginCognito,
     loginWithToken: mockLoginWithToken,
     clearAuthError: mockClearAuthError,
-    authError: null,
+    authError: mockAuthError,
   }),
 }))
 
@@ -19,8 +20,10 @@ describe('LoginPage (Autenticación real obligatoria y Registro)', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     localStorage.clear()
+    mockAuthError = null
     mockLoginWithToken.mockClear().mockReturnValue(true)
     mockLoginCognito.mockClear()
+    mockClearAuthError.mockClear()
   })
 
   afterEach(() => {
@@ -55,11 +58,16 @@ describe('LoginPage (Autenticación real obligatoria y Registro)', () => {
     const passInput = screen.getByLabelText(/contraseña/i)
     const submitBtn = screen.getAllByRole('button', { name: 'Iniciar sesión' })[1]
 
+    // Campos vacíos -> validación local sin fetch
+    fireEvent.submit(emailInput.closest('form')!)
+    expect(screen.getByText(/ingresa tu correo y contraseña/i)).toBeInTheDocument()
+
     // Contraseña muy corta no envía petición ni inicia sesión
     fireEvent.change(emailInput, { target: { value: 'voluntario@duocuc.cl' } })
     fireEvent.change(passInput, { target: { value: '123' } })
     fireEvent.submit(emailInput.closest('form')!)
     expect(screen.getByText(/al menos 6 caracteres/i)).toBeInTheDocument()
+    expect(mockFetch).not.toHaveBeenCalled()
 
     // Intento con backend rechazado -> NO inicia sesión local ficticia
     fireEvent.change(passInput, { target: { value: 'wrongpass' } })
@@ -82,15 +90,27 @@ describe('LoginPage (Autenticación real obligatoria y Registro)', () => {
     expect(mockLoginCognito).toHaveBeenCalled()
   })
 
-  it('permite cambiar a la pestaña Crear cuenta y registrar usuario sin auto-otorgarse admin', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
+  it('valida campos en registro, muestra error 503 con causa real y autentica tras registro exitoso', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: async () => ({ success: false, mensaje: 'Base de datos Supabase inaccesible por DNS' }),
+      })
+      .mockResolvedValueOnce({
         ok: true,
         status: 201,
-        json: async () => ({ success: true, message: 'Cuenta creada con éxito' }),
-      }),
-    )
+        json: async () => ({
+          success: true,
+          message: 'Cuenta creada con éxito',
+          data: {
+            accessToken: 'jwt-new',
+            user: { id: 'u2', email: 'mariano@duocuc.cl', roles: ['attendee'] },
+          },
+        }),
+      })
+    vi.stubGlobal('fetch', fetchMock)
 
     render(<LoginPage />)
     fireEvent.click(screen.getAllByText('Crear cuenta')[0])
@@ -101,12 +121,38 @@ describe('LoginPage (Autenticación real obligatoria y Registro)', () => {
     const roleSelect = screen.getByLabelText(/perfil solicitado/i)
 
     expect(screen.queryByRole('option', { name: 'Administrador' })).not.toBeInTheDocument()
+
+    // Campos incompletos / correo inválido / contraseña corta
+    fireEvent.change(nameInput, { target: { value: '   ' } })
+    fireEvent.submit(nameInput.closest('form')!)
+    expect(screen.getByText(/completa todos los campos/i)).toBeInTheDocument()
+
     fireEvent.change(nameInput, { target: { value: 'Mariano Acevedo' } })
+    fireEvent.change(emailInput, { target: { value: 'correo-invalido' } })
+    fireEvent.change(passInput, { target: { value: '123456' } })
+    fireEvent.submit(nameInput.closest('form')!)
+    expect(screen.getByText(/formato válido/i)).toBeInTheDocument()
+
     fireEvent.change(emailInput, { target: { value: 'mariano@duocuc.cl' } })
+    fireEvent.change(passInput, { target: { value: '123' } })
+    fireEvent.submit(nameInput.closest('form')!)
+    expect(screen.getByText(/al menos 6 caracteres/i)).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    // Registro con 503 explica la causa (no "credenciales rechazadas")
     fireEvent.change(passInput, { target: { value: '123456' } })
     fireEvent.change(roleSelect, { target: { value: 'coordinator' } })
     fireEvent.submit(nameInput.closest('form')!)
+    expect(await screen.findByText(/Supabase inaccesible por DNS/i)).toBeInTheDocument()
 
-    expect(await screen.findByText(/cuenta creada con éxito/i)).toBeInTheDocument()
+    // Registro exitoso con JWT devuelto
+    fireEvent.submit(nameInput.closest('form')!)
+    await waitFor(() =>
+      expect(mockLoginWithToken).toHaveBeenCalledWith(
+        'jwt-new',
+        expect.objectContaining({ email: 'mariano@duocuc.cl', roles: ['attendee'] }),
+        'bff',
+      ),
+    )
   })
 })

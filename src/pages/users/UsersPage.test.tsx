@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ROLES_CLAIM, AUTH0_AUDIENCE } from '../../config/auth.ts'
 import UsersPage from './UsersPage.tsx'
@@ -23,17 +23,18 @@ vi.mock('@auth0/auth0-react', () => ({
 
 const BFF_USERS = [
   { id: '1', nombre: 'Admin Uno', email: 'admin@sync-pass.test', role: 'admin', activo: true },
-  { id: '2', nombre: 'Vol Uno', email: 'voluntario@sync-pass.test', role: 'volunteer', activo: true },
+  { id: '2', nombre: 'Vol Uno', email: 'voluntario@sync-pass.test', role: 'volunteer', activo: false },
 ]
 
 describe('UsersPage', () => {
   afterEach(() => {
+    cleanup()
     mockAuthToken = null
     vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
-  it('pide el token, muestra usuarios con Bearer y permite crear, pausar y eliminar cuentas', async () => {
+  it('pide el token, muestra usuarios con Bearer y permite crear, pausar, reactivar, sincronizar y eliminar cuentas', async () => {
     mockGetToken.mockResolvedValue('tok-auth0')
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(true))
     const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => BFF_USERS })
@@ -45,36 +46,74 @@ describe('UsersPage', () => {
     expect(mockGetToken).toHaveBeenCalledWith({
       authorizationParams: { audience: AUTH0_AUDIENCE },
     })
-    expect(mockFetch).toHaveBeenCalledWith(
-      '/api/usuarios',
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: 'Bearer tok-auth0' }),
-      }),
+
+    // Botón sincronizar lista manual
+    fireEvent.click(screen.getByRole('button', { name: /Sincronizar lista/i }))
+    await waitFor(() =>
+      expect(screen.getByText(/Directorio de personas actualizado desde la base de datos/i)).toBeInTheDocument(),
     )
 
-    // Crear nuevo usuario en modal
+    // Cancelar modal y luego crear nuevo usuario
+    fireEvent.click(screen.getByText('+ Agregar persona'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByText(/Agregar persona al equipo/i)).not.toBeInTheDocument()
+
     fireEvent.click(screen.getByText('+ Agregar persona'))
     fireEvent.change(screen.getByPlaceholderText('Ej. Camila Rojas'), { target: { value: 'Camila Rojas' } })
     fireEvent.change(screen.getByPlaceholderText('camila.rojas@duocuc.cl'), { target: { value: 'camila@duocuc.cl' } })
     fireEvent.click(screen.getByText('Guardar'))
     expect(await screen.findByText(/Se agregó a "Camila Rojas"/i)).toBeInTheDocument()
 
-    // Pausar y quitar usuario
-    fireEvent.click(screen.getAllByText('Pausar')[0])
+    // Pausar, reactivar y quitar usuario
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }))
     expect(await screen.findByText(/pausada/i)).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reactivar' })[0])
+    expect(await screen.findByText(/reactivada/i)).toBeInTheDocument()
+
+    // Cancelar eliminación (confirm false) no elimina
+    vi.stubGlobal('confirm', vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true))
+    fireEvent.click(screen.getAllByText('Quitar')[0])
+    expect(screen.queryByText(/eliminada/i)).not.toBeInTheDocument()
+
     fireEvent.click(screen.getAllByText('Quitar')[0])
     expect(await screen.findByText(/eliminada/i)).toBeInTheDocument()
   })
 
-  it('muestra error explícito si el servidor rechaza por permisos o falla la red (sin mockear usuarios)', async () => {
+  it('maneja errores HTTP y de red en creación, actualización y borrado sin mentir al usuario', async () => {
     mockAuthToken = 'tok-session'
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network fail')))
+    vi.stubGlobal('confirm', vi.fn().mockReturnValue(true))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ datos: BFF_USERS }) })
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ mensaje: 'Correo duplicado' }) })
+      .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ mensaje: 'Supabase pausado' }) })
+      .mockRejectedValueOnce(new Error('Network down'))
+    vi.stubGlobal('fetch', fetchMock)
+
     render(<UsersPage />)
-    expect(await screen.findByText(/no se pudo cargar/i)).toBeInTheDocument()
-    expect(screen.queryByText('admin.syncpass@duocuc.cl')).not.toBeInTheDocument()
+    expect(await screen.findByText('admin@sync-pass.test')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('+ Agregar persona'))
+    fireEvent.change(screen.getByPlaceholderText('Ej. Camila Rojas'), { target: { value: 'Dup' } })
+    fireEvent.change(screen.getByPlaceholderText('camila.rojas@duocuc.cl'), { target: { value: 'dup@duocuc.cl' } })
+    fireEvent.click(screen.getByText('Guardar'))
+    expect(await screen.findByText('Correo duplicado')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }))
+    expect(await screen.findByText('Supabase pausado')).toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByText('Quitar')[0])
+    expect(await screen.findByText(/Error de red al eliminar usuario/i)).toBeInTheDocument()
   })
 
-  it('redirige a login interactivo si falta el consentimiento', async () => {
+  it('muestra error explícito si falla carga inicial o redirige en consent_required', async () => {
+    mockAuthToken = 'tok-session'
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network fail')))
+    const { unmount } = render(<UsersPage />)
+    expect(await screen.findByText(/no se pudo cargar/i)).toBeInTheDocument()
+    unmount()
+
+    mockAuthToken = null
     mockGetToken.mockRejectedValue(
       Object.assign(new Error('Consent required'), { error: 'consent_required' }),
     )

@@ -21,24 +21,29 @@ class RolesClaimConverterTest {
     }
 
     @Test
-    void convierteRolesEnAuthorities() {
+    void convierteRolesEnAuthoritiesYFiltraNoStrings() {
         var auth = new RolesClaimConverter(CLAIM)
-                .convert(jwtWithRoles(List.of("ADMIN", "volunteer")));
+                .convert(jwtWithRoles(List.of("ADMIN", "volunteer", 42, " coordinator ")));
 
         var roles = auth.getAuthorities().stream()
                 .map(Object::toString)
                 .toList();
         assertTrue(roles.contains("ROLE_admin"));
         assertTrue(roles.contains("ROLE_volunteer"));
+        assertTrue(roles.contains("ROLE_coordinator"));
+        assertEquals(3, roles.size());
     }
 
     @Test
-    void sinClaimNoDaAuthorities() {
+    void sinClaimONoListaNoDaAuthorities() {
         var auth = new RolesClaimConverter(CLAIM)
                 .convert(Jwt.withTokenValue("token")
                         .header("alg", "none")
                         .subject("user")
                         .build());
         assertEquals(0, auth.getAuthorities().size());
+
+        var strClaimAuth = new RolesClaimConverter(CLAIM).convert(jwtWithRoles("admin"));
+        assertEquals(0, strClaimAuth.getAuthorities().size());
     }
 }

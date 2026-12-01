@@ -28,7 +28,15 @@ public class NotificarController {
 
     private static final String TOPIC_PREFIX = "app_vibe_";
     private static final Set<String> VALID_PRIORITIES = Set.of("1", "2", "3", "4", "5", "min", "low", "default", "high", "urgent");
-    private final RestClient restClient = RestClient.builder().baseUrl("https://ntfy.sh").build();
+    private final RestClient restClient;
+
+    public NotificarController() {
+        this("https://ntfy.sh");
+    }
+
+    NotificarController(String ntfyBaseUrl) {
+        this.restClient = RestClient.builder().baseUrl(ntfyBaseUrl).build();
+    }
 
     @GetMapping("/topic/{email}")
     @PreAuthorize("hasAnyRole('admin','coordinator')")
