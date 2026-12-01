@@ -27,27 +27,30 @@ Siguiendo la arquitectura en capas enseñada en clases (**Inversión de Dependen
 3. **[SyncPassRepositoryImplTest.kt](../app/src/test/java/com/example/kotlin_login/data/repository/SyncPassRepositoryImplTest.kt)** *(2 `@Test`)*
    * **Test 6 (Transformación DTO $\rightarrow$ Entity $\rightarrow$ Dominio):** Inyecta `FakeSyncPassLocalDataSource` y `FakeSyncPassRemoteDataSource`, verifica tamaño de lista (`size == 1`), mapeo de `id`/`nombre` y respaldo local.
    * **Test 7 (Resiliencia Offline ante falla de red):** Simula excepción HTTP (`fakeRemoteDataSource.shouldFail = true`) y valida que el repositorio retorna los datos guardados localmente en Room sin perder información.
-4. **[SyncPassUnitTests.kt](../app/src/test/java/com/example/kotlin_login/SyncPassUnitTests.kt)** *(Suite integral)*
-   * Cubre adicionalmente helpers de hardware nativo (`LocationHardwareHelper` Haversine, `QrCameraHardwareHelper`, `ActaStorageHelper` CSV), `BeneficiarioViewModel`, `AdminViewModel`, `LoginViewModel` (login + registro + fallback), `HomeViewModel`, `JwtDecoder` y módulos DI (`NetworkModule`, `DatabaseModule`, `RepositoryModule`).
+4. **[AdminViewModelTest.kt](../app/src/test/java/com/example/kotlin_login/ui/admin/AdminViewModelTest.kt)**, **[TallerRemoteRepositoryTest.kt](../app/src/test/java/com/example/kotlin_login/data/repository/TallerRemoteRepositoryTest.kt)**, **[NtfySenderTest.kt](../app/src/test/java/com/example/kotlin_login/feature/notificaciones/NtfySenderTest.kt)** y **[SessionPersistenceTest.kt](../app/src/test/java/com/example/kotlin_login/core/jwt/SessionPersistenceTest.kt)** *(Suites por capa y persistencia)*
+   * Verifican métricas Admin, notificaciones push, persistencia de sesión entre reinicios y limpieza al cerrar sesión.
+5. **[SyncPassUnitTests.kt](../app/src/test/java/com/example/kotlin_login/SyncPassUnitTests.kt)** *(Suite integral)*
+   * Cubre adicionalmente helpers de hardware nativo (`LocationHardwareHelper` Haversine, `QrCameraHardwareHelper`, `ActaStorageHelper` CSV), `BeneficiarioViewModel`, `LoginViewModel` (login + registro), `HomeViewModel`, `JwtDecoder` y módulos DI (`NetworkModule`, `DatabaseModule`, `RepositoryModule`).
 
 ### Comando de Ejecución y Verificación (Android)
 ```powershell
-.\gradlew.bat testDebugUnitTest jacocoTestReport --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug --console=plain
 ```
+* **Cobertura JaCoCo verificada:** **85.48% de instrucciones (`11800/13805`)** y **94.68% de líneas (`1674/1768`)** (`89/92` clases).
 * **Reporte HTML JaCoCo:** `app/build/reports/jacoco/jacocoTestReport/html/index.html`
 
 ---
 
 ## 2. Pruebas Unitarias y de Seguridad en Web React + API (`SyncPass-Web`)
 
-* **Framework Frontend / Vercel API:** Vitest + React Testing Library (`jsdom` + `@vitest-environment node` para `api/security.test.ts`) + `@vitest/coverage-v8`.
-* **Cobertura medida:** **42 pruebas unitarias en 14 archivos (`100% passing`)**, con **73.65% de statements** / **76.02% de líneas** globales y **100% por componente atómico** (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`, además de `offlineQueue.ts` 78.78% líneas, `UsersPage` 81.66% líneas, `RequireAuth` 81.25% líneas, `Layout` 90% líneas).
-* **Seguridad RBAC Vercel (`api/security.test.ts`):** Valida rechazo `401` sin token o con token falso, bloqueo CORS fuera de lista blanca, `403` por rol insuficiente en `/api/usuarios`, `POST /api/talleres` y `/api/notificar`, rechazo `400` ante lotes vacíos en `/api/asistencias` y sincronización exitosa con JWT válido.
-* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test` ejecuta pruebas de contexto, `RolesClaimConverterTest`, `UserControllerTest` y `BffRbacControllersTest` con `MockMvc` + `@MockitoBean SupabaseGatewayService` validando `401`/`403` RBAC y sincronización batch.
+* **Framework Frontend / Vercel API:** Vitest + React Testing Library (`jsdom` + `@vitest-environment node` para `api/*.test.ts`) + `@vitest/coverage-v8`.
+* **Cobertura medida (`npm run cover`):** **57 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.79% de statements** / **88.82% de líneas** globales (`clients/api.ts` 100% líneas, `offlineQueue.ts` 90% líneas, `AuthProvider` 95.61% líneas, `LoginPage` 92.85% líneas, `UsersPage` 90.83% líneas, `DashboardPage` 84.76% líneas y **100% en todos los componentes Atomic Design**: `StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
+* **Seguridad RBAC Vercel (`api/security.test.ts` y `api/handlers.test.ts`):** Valida rechazo `401` sin token o con token falso/expirado, bloqueo CORS fuera de lista blanca, verificación `RS256` JWKS y `HS256`, `403` por rol insuficiente en `/api/usuarios`, `POST /api/talleres` y `/api/notificar`, rechazo `400` ante lotes vacíos en `/api/asistencias` y sincronización exitosa con JWT válido.
+* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport --no-daemon --console=plain` valida contexto, `AudienceValidatorTest`, `RolesClaimConverterTest`, `SupabaseGatewayServiceTest`, `UserControllerTest` y `BffRbacControllersTest` con **94.37% de instrucciones (`1693/1794`)** y **93.02% de líneas (`320/344`)**.
 * **Comandos:**
 ```powershell
 npm run lint
 npm run build
-npx vitest run --coverage
-cd bff && .\gradlew.bat test --no-daemon --console=plain
+npm run cover
+cd bff && .\gradlew.bat test jacocoTestReport --no-daemon --console=plain
 ```
