@@ -19,3 +19,6 @@ cors:
     - https://sync-pass-web-rho.vercel.app
     - https://citt-sync-pass-front.vercel.app
     - http://localhost:5173
+
+gateway:
+  secret: ${API_GATEWAY_SECRET:}

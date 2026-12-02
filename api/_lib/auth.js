@@ -53,7 +53,7 @@ export function applyCors(req, res, methods = 'GET,POST,OPTIONS') {
   const allowed = getAllowedOrigins()
   res.setHeader('Vary', 'Origin')
   res.setHeader('Access-Control-Allow-Methods', methods)
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Token, X-Gateway-Secret')
 
   if (origin && allowed.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin)
@@ -228,7 +228,37 @@ export async function verifyJwtToken(token) {
   }
 }
 
+export function validateGatewaySecret(req, res) {
+  const expected = String(process.env.API_GATEWAY_SECRET || '').trim()
+  if (!expected) return true
+
+  const rawHeader =
+    req.headers?.['x-api-token'] ||
+    req.headers?.['X-Api-Token'] ||
+    req.headers?.['x-gateway-secret'] ||
+    req.headers?.['X-Gateway-Secret'] ||
+    ''
+  const provided = String(rawHeader).trim()
+  const expectedBuf = Buffer.from(expected, 'utf8')
+  const providedBuf = Buffer.from(provided, 'utf8')
+  const matches =
+    providedBuf.length === expectedBuf.length && crypto.timingSafeEqual(expectedBuf, providedBuf)
+
+  if (!matches) {
+    res.status(401).json({
+      exito: false,
+      mensaje: 'No autorizado: header X-Api-Token de API Gateway inválido o faltante',
+    })
+    return false
+  }
+  return true
+}
+
 export async function requireAuth(req, res, allowedRoles = []) {
+  if (!validateGatewaySecret(req, res)) {
+    return { ok: false, user: null }
+  }
+
   const authHeader = req.headers?.authorization || req.headers?.Authorization || ''
   const match = /^Bearer\s+(.+)$/i.exec(String(authHeader).trim())
   if (!match) {

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { applyCors, normalizeRoles, signSessionJwt } from './_lib/auth.js'
+import { applyCors, normalizeRoles, signSessionJwt, validateGatewaySecret } from './_lib/auth.js'
 import {
   SUPABASE_URL,
   SupabaseUnavailableError,
@@ -254,6 +254,8 @@ export default async function handler(req, res) {
     res.status(405).json({ success: false, mensaje: 'Método no permitido' })
     return
   }
+
+  if (!validateGatewaySecret(req, res)) return
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}

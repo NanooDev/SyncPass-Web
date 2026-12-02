@@ -37,10 +37,16 @@ function createMockRes() {
 
 describe('Seguridad uniforme y RBAC en Vercel API (/api/*)', () => {
   const prevSupabaseKey = process.env.SUPABASE_KEY
+  const prevGatewaySecret = process.env.API_GATEWAY_SECRET
 
   afterEach(() => {
     vi.restoreAllMocks()
     process.env.SUPABASE_KEY = prevSupabaseKey
+    if (prevGatewaySecret === undefined) {
+      delete process.env.API_GATEWAY_SECRET
+    } else {
+      process.env.API_GATEWAY_SECRET = prevGatewaySecret
+    }
   })
 
   it('rechaza con 401 peticiones sin Bearer token o con token falso en todos los endpoints protegidos', async () => {
@@ -239,5 +245,43 @@ describe('Seguridad uniforme y RBAC en Vercel API (/api/*)', () => {
       resNotifyNum,
     )
     expect(resNotifyNum.statusCode).toBe(200)
+  })
+
+  it('valida header X-Api-Token / X-Gateway-Secret cuando API_GATEWAY_SECRET está configurado', async () => {
+    process.env.API_GATEWAY_SECRET = 'gw-token-prod-2026'
+    process.env.SUPABASE_KEY = 'fake-service-role-key'
+    const adminToken = signSessionJwt({ id: 'a1', email: 'admin@duocuc.cl', roles: ['admin'] })
+
+    const resMissing = createMockRes()
+    await talleresHandler(
+      { method: 'GET', headers: { authorization: `Bearer ${adminToken}` } } as any,
+      resMissing,
+    )
+    expect(resMissing.statusCode).toBe(401)
+    expect(resMissing.body.mensaje).toMatch(/API Gateway/i)
+
+    const resWrong = createMockRes()
+    await talleresHandler(
+      {
+        method: 'GET',
+        headers: { authorization: `Bearer ${adminToken}`, 'x-api-token': 'bad-secret' },
+      } as any,
+      resWrong,
+    )
+    expect(resWrong.statusCode).toBe(401)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => [] }),
+    )
+    const resValid = createMockRes()
+    await talleresHandler(
+      {
+        method: 'GET',
+        headers: { authorization: `Bearer ${adminToken}`, 'x-api-token': 'gw-token-prod-2026' },
+      } as any,
+      resValid,
+    )
+    expect(resValid.statusCode).toBe(200)
   })
 })

@@ -4,6 +4,15 @@ Todos los cambios relevantes del portal web (**React 19 + TypeScript + Vite 8 + 
 
 ---
 
+## [1.3.0] — 2026-12-01 *(Cierre Fullstack 2 01-12)*
+
+### Seguridad API Gateway + Spring Security & Mobile-First
+- **Capa adicional de secreto API Gateway (`X-Api-Token` / `X-Gateway-Secret`):** implementado `ApiGatewaySecretFilter` en `bff/` (`gateway.secret: ${API_GATEWAY_SECRET:}`) y `validateGatewaySecret()` en `api/_lib/auth.js` + `api/auth.js` con comparación constante (`MessageDigest.isEqual` / `crypto.timingSafeEqual`), manteniendo validación JWS/JWKS real en Spring Security y Vercel.
+- **Responsividad Mobile-First CSS:** ajuste en `DashboardPage.module.css` (`projectGrid`, `radarStationsGrid`) y `HomePage.module.css` (`featureGrid`) usando `minmax(min(100%, ...), 1fr)` para eliminar desbordamientos horizontales en teléfonos de `320px–375px`.
+- **Nuevos tests de seguridad:** `ApiGatewaySecretFilterTest.java` (`17/17` tests BFF, `94.61%` instrucciones, `93.41%` líneas, `69.4%` complejidad ciclomática/WMC) y caso `API_GATEWAY_SECRET` en `api/security.test.ts` (`58/58` tests Web/API, `85.86%` stmts, `88.91%` líneas).
+
+---
+
 ## [1.2.0] — 2026-12-01
 
 ### Plan de Alineación con Rúbrica y Clases Recientes
