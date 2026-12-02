@@ -258,7 +258,15 @@ export default async function handler(req, res) {
   if (!validateGatewaySecret(req, res)) return
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
+    let body = req.body || {}
+    if (typeof req.body === 'string') {
+      try {
+        body = JSON.parse(req.body || '{}')
+      } catch {
+        res.status(400).json({ success: false, mensaje: 'Cuerpo JSON inválido en la solicitud.' })
+        return
+      }
+    }
     const urlPath = (req.url || '').split('?')[0]
     if (urlPath.endsWith('/registro') || body.action === 'register') {
       await handleRegister(req, res, body)

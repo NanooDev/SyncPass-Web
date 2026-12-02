@@ -91,8 +91,8 @@ La aplicación se abrirá en `http://localhost:5173/`.
 npm run dev        # Inicia Vite en modo desarrollo con endpoints /api/* locales
 npm run build      # Compila TypeScript y genera el bundle optimizado para producción en dist/
 npm run preview    # Previsualiza la compilación de producción localmente
-npm test           # Ejecuta las 58 pruebas unitarias y de API con Vitest
-npm run cover      # Ejecuta Vitest con reporte de cobertura V8 (>85% statements y lines)
+npm test           # Ejecuta las 59 pruebas unitarias y de API con Vitest
+npm run cover      # Ejecuta Vitest con reporte de cobertura V8 (85.90% statements y 88.94% lines)
 npm run lint       # Analiza el código con Oxlint (0 errores, 0 warnings)
 ```
 

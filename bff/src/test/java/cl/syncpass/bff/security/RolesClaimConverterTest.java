@@ -23,7 +23,7 @@ class RolesClaimConverterTest {
     @Test
     void convierteRolesEnAuthoritiesYFiltraNoStrings() {
         var auth = new RolesClaimConverter(CLAIM)
-                .convert(jwtWithRoles(List.of("ADMIN", "volunteer", 42, " coordinator ")));
+                .convert(jwtWithRoles(List.of("ADMIN", "volunteer", 42, " coordinator ", "cliente", "administrador")));
 
         var roles = auth.getAuthorities().stream()
                 .map(Object::toString)
@@ -31,7 +31,8 @@ class RolesClaimConverterTest {
         assertTrue(roles.contains("ROLE_admin"));
         assertTrue(roles.contains("ROLE_volunteer"));
         assertTrue(roles.contains("ROLE_coordinator"));
-        assertEquals(3, roles.size());
+        assertTrue(roles.contains("ROLE_attendee"));
+        assertEquals(4, roles.size());
     }
 
     @Test

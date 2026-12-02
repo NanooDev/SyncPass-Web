@@ -36,7 +36,7 @@ Siguiendo la arquitectura en capas enseñada en clases (**Inversión de Dependen
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug --console=plain
 ```
-* **Cobertura JaCoCo verificada:** **85.48% de instrucciones (`11800/13805`)** y **94.68% de líneas (`1674/1768`)** (`89/92` clases).
+* **Cobertura JaCoCo verificada:** **85.52% de instrucciones (`11849/13856`)**, **94.69% de líneas (`1676/1770`)** y **62.21% de complejidad WMC (`586/942`)** (`89/92` clases).
 * **Reporte HTML JaCoCo:** `app/build/reports/jacoco/jacocoTestReport/html/index.html`
 
 ---
@@ -44,9 +44,10 @@ Siguiendo la arquitectura en capas enseñada en clases (**Inversión de Dependen
 ## 2. Pruebas Unitarias y de Seguridad en Web React + API (`SyncPass-Web`)
 
 * **Framework Frontend / Vercel API:** Vitest + React Testing Library (`jsdom` + `@vitest-environment node` para `api/*.test.ts`) + `@vitest/coverage-v8`.
-* **Cobertura medida (`npm run cover`):** **58 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.86% de statements** / **88.91% de líneas** globales (`clients/api.ts` 100% líneas, `offlineQueue.ts` 90% líneas, `AuthProvider` 95.61% líneas, `HomePage` 94.23% líneas, `LoginPage` 92.85% líneas, `UsersPage` 90.83% líneas, `DashboardPage` 84.76% líneas y **100% en todos los componentes Atomic Design**: `StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
-* **Seguridad RBAC y API Gateway Vercel (`api/security.test.ts` y `api/handlers.test.ts`):** Valida rechazo `401` sin token o con token falso/expirado, validación opcional de header compartido **`X-Api-Token` / `X-Gateway-Secret`** (`API_GATEWAY_SECRET`), bloqueo CORS fuera de lista blanca, verificación `RS256` JWKS y `HS256`, `403` por rol insuficiente en `/api/usuarios`, `POST /api/talleres` y `/api/notificar`, rechazo `400` ante lotes vacíos en `/api/asistencias` y sincronización exitosa con JWT válido.
-* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport --no-daemon --console=plain` valida contexto, `ApiGatewaySecretFilterTest`, `AudienceValidatorTest`, `RolesClaimConverterTest`, `SupabaseGatewayServiceTest`, `UserControllerTest` y `BffRbacControllersTest` con **17/17 pruebas**, **94.61% de instrucciones (`1773/1874`)**, **93.41% de líneas (`340/364`)** y **69.4% de complejidad (`93/134` JaCoCo WMC)** (`100%` clases).
+* **Cobertura medida (`npm run cover`):** **59 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.90% de statements** / **88.94% de líneas** globales (`clients/api.ts` 100% líneas, `offlineQueue.ts` 90% líneas, `AuthProvider` 95.61% líneas, `HomePage` 94.23% líneas, `LoginPage` 92.85% líneas, `UsersPage` 90.83% líneas, `api/` `85.59%` líneas, `api/_lib` `87.35%` líneas, `DashboardPage` 84.76% líneas y **100% en todos los componentes Atomic Design**: `StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
+* **Complejidad Ciclomática (WMC) estática (`src/` + `api/`, 36 archivos):** Total `1283` (`35.64` promedio/archivo; `DashboardPage.tsx` `184`, `api/_lib/auth.js` `113`, `api/auth.js` `100`, `api/talleres.js` `100`).
+* **Seguridad RBAC y API Gateway Vercel (`api/security.test.ts` y `api/handlers.test.ts`):** Valida rechazo `401` sin token o con token falso/expirado, validación opcional de header compartido **`X-Api-Token` / `X-Gateway-Secret`** (`API_GATEWAY_SECRET`), bloqueo CORS fuera de lista blanca, verificación `RS256` JWKS y `HS256`, normalización de rol `cliente -> attendee`, `403` por rol insuficiente en `/api/usuarios`, `POST /api/talleres` y `/api/notificar`, rechazo `400` ante JSON malformado en `/api/auth` o lotes vacíos en `/api/asistencias`.
+* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport --no-daemon --console=plain` valida contexto, `ApiGatewaySecretFilterTest`, `AudienceValidatorTest`, `RolesClaimConverterTest` (`administrador`/`cliente`), `SupabaseGatewayServiceTest`, `UserControllerTest` y `BffRbacControllersTest` con **17/17 pruebas**, **94.66% de instrucciones (`1809/1911`)**, **93.51% de líneas (`346/370`)** y **69.57% de complejidad (`96/138` JaCoCo WMC)** (`100%` clases).
 * **Comandos:**
 ```powershell
 npm run lint

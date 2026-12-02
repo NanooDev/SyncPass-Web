@@ -1,3 +1,4 @@
+/* Mobile First: barra compacta base para móvil, expandida desde >= 769px */
 .header {
   position: sticky;
   top: 0;
@@ -13,25 +14,25 @@
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.85rem 1.5rem;
+  padding: 0.65rem 0.85rem;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.45rem;
   font-weight: 800;
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   color: var(--text-main);
   text-decoration: none;
   letter-spacing: -0.03em;
 }
 
 .brandIcon {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
   display: flex;
@@ -39,22 +40,22 @@
   justify-content: center;
   color: #ffffff;
   font-weight: 900;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
 }
 
 .links {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.2rem;
 }
 
 .link {
   color: var(--text-muted);
   text-decoration: none;
   font-weight: 600;
-  font-size: 0.9rem;
-  padding: 0.45rem 0.85rem;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.5rem;
   border-radius: 6px;
   transition: all 0.15s ease;
 }
@@ -74,8 +75,8 @@
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text-main);
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -103,10 +104,10 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.35rem 0.65rem;
+  padding: 0.25rem;
   border-radius: 8px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: none;
 }
 
 .avatar {
@@ -123,6 +124,7 @@
 }
 
 .userEmail {
+  display: none;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-main);
@@ -137,9 +139,10 @@
   border: 1px solid var(--border);
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.8rem;
-  padding: 0.4rem 0.85rem;
+  font-size: 0.75rem;
+  padding: 0.35rem 0.6rem;
   border-radius: 6px;
+  white-space: nowrap;
 }
 
 .logoutBtn:hover {
@@ -153,10 +156,11 @@
   color: #ffffff;
   border: 1px solid transparent;
   font-weight: 600;
-  font-size: 0.85rem;
-  padding: 0.45rem 1rem;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.75rem;
   border-radius: 6px;
   text-decoration: none;
+  white-space: nowrap;
   box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
   transition: all 0.15s ease;
 }
@@ -171,65 +175,62 @@
   max-width: 1300px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 2rem 1.5rem 4rem 1.5rem;
+  padding: 1rem 0.75rem 3.5rem 0.75rem;
   flex: 1;
 }
 
-@media (max-width: 768px) {
+@media (min-width: 769px) {
   .nav {
-    padding: 0.65rem 0.85rem;
-    gap: 0.5rem;
+    padding: 0.85rem 1.5rem;
+    gap: 1.25rem;
   }
 
   .brand {
-    font-size: 1.05rem;
-    gap: 0.45rem;
+    font-size: 1.25rem;
+    gap: 0.65rem;
   }
 
   .brandIcon {
-    width: 28px;
-    height: 28px;
-    font-size: 0.8rem;
+    width: 32px;
+    height: 32px;
+    font-size: 0.9rem;
   }
 
   .links {
-    gap: 0.2rem;
+    gap: 0.5rem;
   }
 
   .link {
-    font-size: 0.8rem;
-    padding: 0.35rem 0.5rem;
+    font-size: 0.9rem;
+    padding: 0.45rem 0.85rem;
   }
 
   .themeToggleBtn {
-    width: 32px;
-    height: 32px;
-    margin-left: auto;
+    width: 36px;
+    height: 36px;
   }
 
   .userCard {
-    padding: 0.25rem;
-    background: transparent;
-    border: none;
+    padding: 0.35rem 0.65rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
   }
 
   .userEmail {
-    display: none;
+    display: inline;
   }
 
   .logoutBtn {
-    padding: 0.35rem 0.6rem;
-    font-size: 0.75rem;
-    white-space: nowrap;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
   }
 
   .loginBtn {
-    padding: 0.35rem 0.75rem;
-    font-size: 0.8rem;
-    white-space: nowrap;
+    padding: 0.45rem 1rem;
+    font-size: 0.85rem;
   }
 
   .main {
-    padding: 1rem 0.75rem 3.5rem 0.75rem;
+    padding: 2rem 1.5rem 4rem 1.5rem;
   }
 }

@@ -116,7 +116,7 @@ export function normalizeRoles(rawRoles) {
     if (val === 'admin' || val === 'administrador') normalized.add('admin')
     else if (val === 'coordinator' || val === 'docente') normalized.add('coordinator')
     else if (val === 'volunteer' || val === 'voluntario' || val === 'estudiante_voluntario') normalized.add('volunteer')
-    else if (val === 'attendee' || val === 'beneficiario' || val === 'vecino') normalized.add('attendee')
+    else if (val === 'attendee' || val === 'beneficiario' || val === 'vecino' || val === 'cliente') normalized.add('attendee')
   }
   return Array.from(normalized)
 }

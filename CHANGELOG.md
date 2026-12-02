@@ -4,6 +4,16 @@ Todos los cambios relevantes del portal web (**React 19 + TypeScript + Vite 8 + 
 
 ---
 
+## [1.4.0] — 2026-12-02 *(Revalidación Final `Fullstack 2 01-12` + Auditoría Codex/OpenCode)*
+
+### Mobile-First Real, Roles `cliente`/`administrador` y Endurecimiento JSON
+- **CSS Mobile-First real (`@media (min-width: ...)`):** refactorizadas todas las hojas modulares (`HomePage.module.css`, `DashboardPage.module.css`, `Layout.module.css`, `LoginPage.module.css`) para partir desde vista móvil base (`< 480px`) y escalar progresivamente hacia tablet y desktop (`481px`, `641px`, `769px`, `961px`), eliminando media queries `@media (max-width: ...)` y mejorando contraste en `.secondaryBtn` claro y `white-space: nowrap` en `.passCardPill`.
+- **Roles `cliente` y `administrador` unificados en BFF y Vercel:** `RolesClaimConverter.java` y `api/_lib/auth.js` (`normalizeRoles`) mapean explícitamente `"administrador" -> "admin"` y `"cliente" / "beneficiario" / "vecino" -> "attendee"`.
+- **Resiliencia HTTP `400` en `/api/auth`:** JSON malformado enviado como string devuelve `HTTP 400` legible en lugar de `HTTP 500`.
+- **Tests y WMC finales:** `npm run cover` en **59/59 tests (`85.90%` Stmts / `88.94%` Líneas / WMC estático `1283` en 36 archivos `src`+`api`)** y **Spring BFF 17/17 tests (`94.66%` Inst / `93.51%` Líneas / `69.57%` WMC `96/138`)**.
+
+---
+
 ## [1.3.0] — 2026-12-01 *(Cierre Fullstack 2 01-12)*
 
 ### Seguridad API Gateway + Spring Security & Mobile-First

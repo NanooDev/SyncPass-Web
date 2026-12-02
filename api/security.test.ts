@@ -284,4 +284,35 @@ describe('Seguridad uniforme y RBAC en Vercel API (/api/*)', () => {
     )
     expect(resValid.statusCode).toBe(200)
   })
+
+  it('normaliza rol cliente a attendee y rechaza JSON malformado en /api/auth sin HTTP 500', async () => {
+    process.env.SUPABASE_KEY = 'fake-service-role-key'
+    const clientToken = signSessionJwt({ id: 'c1', email: 'cliente@duocuc.cl', roles: ['cliente'] })
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => [] }),
+    )
+    const resTalleres = createMockRes()
+    await talleresHandler(
+      { method: 'GET', headers: { authorization: `Bearer ${clientToken}` } } as any,
+      resTalleres,
+    )
+    expect(resTalleres.statusCode).toBe(200)
+
+    const resPostTaller = createMockRes()
+    await talleresHandler(
+      { method: 'POST', headers: { authorization: `Bearer ${clientToken}` }, body: { name: 'X' } } as any,
+      resPostTaller,
+    )
+    expect(resPostTaller.statusCode).toBe(403)
+
+    const resBadJson = createMockRes()
+    await authHandler(
+      { method: 'POST', url: '/api/auth/login', headers: {}, body: '{broken-json' } as any,
+      resBadJson,
+    )
+    expect(resBadJson.statusCode).toBe(400)
+    expect(resBadJson.body.success).toBe(false)
+  })
 })
