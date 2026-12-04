@@ -88,7 +88,22 @@ export async function exchangeCodeForTokens(
 
   if (!res.ok) {
     const errorBody = await res.text()
-    throw new Error(`Cognito token error (${res.status}): ${errorBody}`)
+    let parsedError = ''
+    let parsedDesc = ''
+    try {
+      const parsed = JSON.parse(errorBody) as { error?: string; error_description?: string }
+      parsedError = parsed.error || ''
+      parsedDesc = parsed.error_description || ''
+    } catch {
+      // Cuerpo en texto plano
+    }
+    if (parsedError === 'invalid_client' || /client_secret/i.test(parsedDesc || errorBody)) {
+      throw new Error(
+        'AWS Cognito rechazó el login (invalid_client_secret): el App Client en AWS tiene secreto activado y no permite PKCE SPA sin secreto. Ingresa con correo arriba o crea un Public Client sin secreto en AWS Cognito.',
+      )
+    }
+    const detail = parsedDesc || parsedError || errorBody
+    throw new Error(`Cognito token error (${res.status}): ${detail}`)
   }
 
   return res.json() as Promise<{ id_token: string; access_token: string }>

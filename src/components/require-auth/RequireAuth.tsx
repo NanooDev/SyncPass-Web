@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
+import { useLocation } from 'wouter'
 import { useUserRoles } from '../../hooks/use-roles/useRoles.ts'
 import { useAuth } from '../../hooks/use-auth/useAuth.ts'
 
@@ -14,6 +15,7 @@ export default function RequireAuth({
   const auth = useAuth()
   const auth0 = useAuth0()
   const userRoles = useUserRoles()
+  const [, setLocation] = useLocation()
 
   const isLoading = auth.isLoading || auth0.isLoading
   const isAuthenticated = auth.isAuthenticated || auth0.isAuthenticated
@@ -22,13 +24,31 @@ export default function RequireAuth({
 
   if (!isAuthenticated) {
     return (
-      <div style={{ maxWidth: '400px', margin: '2rem auto', textAlign: 'center' }}>
+      <div style={{ maxWidth: '440px', margin: '2rem auto', textAlign: 'center', padding: '0 1rem' }}>
         <h2 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>
           Acceso restringido
         </h2>
         <p style={{ marginBottom: '1rem', color: 'var(--text)' }}>
           Debes iniciar sesión para ver esta página.
         </p>
+        {auth.authError && (
+          <div
+            role="alert"
+            style={{
+              background: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#ef4444',
+              padding: '0.75rem',
+              borderRadius: '10px',
+              fontSize: '0.84rem',
+              marginBottom: '1rem',
+              fontWeight: 600,
+              textAlign: 'left',
+            }}
+          >
+            {auth.authError}
+          </div>
+        )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', alignItems: 'center' }}>
           <button
             style={{
@@ -36,9 +56,29 @@ export default function RequireAuth({
               color: '#ffffff',
               border: 'none',
               borderRadius: '10px',
-              padding: '0.65rem 1.5rem',
+              padding: '0.7rem 1.6rem',
               fontWeight: 700,
               cursor: 'pointer',
+              width: '100%',
+              maxWidth: '280px',
+            }}
+            onClick={() => setLocation('/login')}
+          >
+            Iniciar sesión o crear cuenta
+          </button>
+          <button
+            type="button"
+            style={{
+              background: 'transparent',
+              color: 'var(--brand-indigo, #4f46e5)',
+              border: '1px solid var(--border, #cbd5e1)',
+              borderRadius: '10px',
+              padding: '0.6rem 1.4rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontSize: '0.88rem',
+              width: '100%',
+              maxWidth: '280px',
             }}
             onClick={() => {
               if (auth.loginWithCognito) {
@@ -46,15 +86,12 @@ export default function RequireAuth({
               } else if (auth0.loginWithRedirect) {
                 auth0.loginWithRedirect()
               } else {
-                window.location.href = '/login'
+                setLocation('/login')
               }
             }}
           >
-            Login
+            Continuar con AWS Cognito
           </button>
-          <a href="/login" style={{ fontSize: '0.88rem', color: 'var(--brand-indigo, #4f46e5)', fontWeight: 600 }}>
-            Ingresar con correo o crear cuenta
-          </a>
         </div>
       </div>
     )

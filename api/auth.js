@@ -142,6 +142,33 @@ async function handleLogin(req, res, body) {
   })
 }
 
+function respondCreateUserError(res, upstreamRes, errPayload) {
+  const rawMsg = String(errPayload.msg || errPayload.error_description || errPayload.message || '')
+  if (upstreamRes.status >= 500) {
+    res.status(503).json({
+      success: false,
+      mensaje: 'El servidor de registro o base de datos no está disponible temporalmente.',
+    })
+    return
+  }
+  const isDuplicate =
+    upstreamRes.status === 409 ||
+    errPayload.error_code === 'email_exists' ||
+    errPayload.error_code === 'user_already_exists' ||
+    /already been registered|already registered|already exists|email_exists/i.test(rawMsg)
+  if (isDuplicate) {
+    res.status(409).json({
+      success: false,
+      mensaje: 'Ya existe una cuenta registrada con ese correo electrónico.',
+    })
+    return
+  }
+  res.status(upstreamRes.status >= 400 && upstreamRes.status < 500 ? 400 : 502).json({
+    success: false,
+    mensaje: rawMsg || 'No se pudo completar el registro con los datos ingresados.',
+  })
+}
+
 async function handleRegister(req, res, body) {
   const nombre = String(body.nombre || body.name || '').trim()
   const email = String(body.email || '').trim().toLowerCase()
@@ -167,48 +194,65 @@ async function handleRegister(req, res, body) {
   // Registro público nunca puede auto-otorgarse roles elevados (solo un Administrador desde /api/usuarios)
   const assignedRole = 'attendee'
 
-  const signupRes = await supabaseFetch(`${SUPABASE_URL}/auth/v1/signup`, {
+  // 1) Intentar creación directa ya confirmada vía Admin API (cuando SUPABASE_KEY es service_role)
+  // para que el usuario no quede bloqueado con correo de confirmación apuntando a localhost:3000.
+  const adminRes = await supabaseFetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
     method: 'POST',
-    headers: {
-      apikey: key,
-      'Content-Type': 'application/json',
-    },
+    headers: supabaseHeaders(),
     body: JSON.stringify({
       email,
       password,
-      data: { nombre },
+      email_confirm: true,
+      user_metadata: { nombre },
+      app_metadata: { role: assignedRole },
     }),
   })
 
-  const signupData = await signupRes.json().catch(() => ({}))
-  if (!signupRes.ok) {
-    const rawMsg = String(signupData.msg || signupData.error_description || signupData.message || '')
-    if (signupRes.status >= 500) {
-      res.status(503).json({
-        success: false,
-        mensaje: 'El servidor de registro o base de datos no está disponible temporalmente.',
-      })
+  let userId
+  let autoConfirmed = false
+
+  if (adminRes.ok) {
+    const adminData = await adminRes.json().catch(() => ({}))
+    userId = adminData.id || adminData.user?.id || crypto.randomUUID()
+    autoConfirmed = true
+  } else if (adminRes.status === 401 || adminRes.status === 403) {
+    // 2) Fallback si SUPABASE_KEY fuera anon key sin privilegios Admin API
+    const originHeader = String(req.headers?.origin || '').trim()
+    const redirectBase =
+      originHeader.startsWith('https://') || originHeader.startsWith('http://localhost:')
+        ? originHeader
+        : 'https://sync-pass-web-rho.vercel.app'
+    const redirectTo = `${redirectBase.replace(/\/$/, '')}/login`
+
+    const signupRes = await supabaseFetch(
+      `${SUPABASE_URL}/auth/v1/signup?redirect_to=${encodeURIComponent(redirectTo)}`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          data: { nombre },
+        }),
+      },
+    )
+
+    const signupData = await signupRes.json().catch(() => ({}))
+    if (!signupRes.ok) {
+      respondCreateUserError(res, signupRes, signupData)
       return
     }
-    const isDuplicate =
-      signupRes.status === 409 ||
-      signupData.error_code === 'user_already_exists' ||
-      /already registered|already exists/i.test(rawMsg)
-    if (isDuplicate) {
-      res.status(409).json({
-        success: false,
-        mensaje: 'Ya existe una cuenta registrada con ese correo electrónico.',
-      })
-      return
-    }
-    res.status(signupRes.status >= 400 && signupRes.status < 500 ? 400 : 502).json({
-      success: false,
-      mensaje: rawMsg || 'No se pudo completar el registro con los datos ingresados.',
-    })
+    userId = signupData.user?.id || crypto.randomUUID()
+    autoConfirmed = Boolean(signupData.access_token)
+  } else {
+    const adminErr = await adminRes.json().catch(() => ({}))
+    respondCreateUserError(res, adminRes, adminErr)
     return
   }
 
-  const userId = signupData.user?.id || crypto.randomUUID()
   await supabaseFetch(`${SUPABASE_URL}/rest/v1/usuario`, {
     method: 'POST',
     headers: supabaseHeaders({ Prefer: 'resolution=ignore-duplicates' }),
@@ -224,7 +268,7 @@ async function handleRegister(req, res, body) {
   })
 
   let accessToken
-  if (signupData.access_token) {
+  if (autoConfirmed) {
     try {
       accessToken = signSessionJwt({ id: userId, email, name: nombre, roles: [assignedRole] })
     } catch (err) {
@@ -237,6 +281,14 @@ async function handleRegister(req, res, body) {
 
   res.status(201).json({
     success: true,
+    ...(accessToken
+      ? {
+          access_token: accessToken,
+          token_type: 'Bearer',
+          expires_in: 86400,
+          user: { username: email, email, name: nombre, roles: [assignedRole] },
+        }
+      : {}),
     message: accessToken
       ? 'Cuenta registrada y autenticada exitosamente.'
       : 'Cuenta creada. Verifica tu correo electrónico antes de iniciar sesión.',

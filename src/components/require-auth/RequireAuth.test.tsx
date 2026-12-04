@@ -5,12 +5,16 @@ import RequireAuth from './RequireAuth.tsx'
 
 const mockUseAuth0 = vi.fn()
 const mockLoginCognito = vi.fn()
+const mockSetLocation = vi.fn()
+let mockAuthErr: string | null = null
 vi.mock('@auth0/auth0-react', () => ({ useAuth0: () => mockUseAuth0() }))
+vi.mock('wouter', () => ({ useLocation: () => ['/dashboard', mockSetLocation] }))
 vi.mock('../../hooks/use-auth/useAuth.ts', () => ({
   useAuth: () => ({
     isLoading: false,
     isAuthenticated: false,
     user: null,
+    authError: mockAuthErr,
     loginWithCognito: mockLoginCognito,
   }),
 }))
@@ -26,7 +30,10 @@ function authState(state: Record<string, unknown>) {
 }
 
 describe('RequireAuth', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockAuthErr = null
+  })
 
   it('muestra cargando mientras Auth0 responde', () => {
     authState({ isLoading: true })
@@ -38,7 +45,8 @@ describe('RequireAuth', () => {
     expect(screen.getByText('Cargando...')).toBeInTheDocument()
   })
 
-  it('pide login si no hay sesión y dispara login al hacer clic', () => {
+  it('muestra opciones de login (/login prioritario + Cognito) y authError si no hay sesión', () => {
+    mockAuthErr = 'Error previo Cognito'
     authState({})
     render(
       <RequireAuth>
@@ -46,7 +54,10 @@ describe('RequireAuth', () => {
       </RequireAuth>,
     )
     expect(screen.getByText(/debes iniciar sesión/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Login' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/Error previo Cognito/i)
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar sesión o crear cuenta/i }))
+    expect(mockSetLocation).toHaveBeenCalledWith('/login')
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con AWS Cognito/i }))
     expect(mockLoginCognito).toHaveBeenCalled()
     expect(screen.queryByText('secreto')).not.toBeInTheDocument()
   })

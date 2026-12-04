@@ -4,7 +4,9 @@ import HomePage from './HomePage.tsx'
 
 let mockAuthenticated = false
 let mockUser: { email: string; name?: string } | null = null
+let mockAuthError: string | null = null
 const mockLoginWithCognito = vi.fn()
+const mockClearAuthError = vi.fn()
 const mockLoginWithRedirect = vi.fn()
 const mockSetLocation = vi.fn()
 
@@ -32,6 +34,8 @@ vi.mock('../../hooks/use-auth/useAuth.ts', () => ({
   useAuth: () => ({
     isAuthenticated: mockAuthenticated,
     user: mockUser,
+    authError: mockAuthError,
+    clearAuthError: mockClearAuthError,
     loginWithCognito: mockLoginWithCognito,
     switchRole: vi.fn(),
   }),
@@ -48,7 +52,9 @@ describe('HomePage (Portada Vinculación con el Medio)', () => {
     vi.restoreAllMocks()
     mockAuthenticated = false
     mockUser = null
+    mockAuthError = null
     mockLoginWithCognito.mockClear()
+    mockClearAuthError.mockClear()
     mockLoginWithRedirect.mockClear()
     mockSetLocation.mockClear()
   })
@@ -95,6 +101,14 @@ describe('HomePage (Portada Vinculación con el Medio)', () => {
     // Login Cognito desde CTA secundario
     fireEvent.click(screen.getByRole('button', { name: /Ingresar con cuenta Duoc/i }))
     expect(mockLoginWithCognito).toHaveBeenCalled()
+  })
+
+  it('muestra error de autenticación en HomePage y permite cerrarlo', () => {
+    mockAuthError = 'AWS Cognito rechazó el login (invalid_client_secret)'
+    render(<HomePage />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/invalid_client_secret/i)
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar aviso/i }))
+    expect(mockClearAuthError).toHaveBeenCalled()
   })
 
   it('muestra tarjetas de los 4 roles cuando hay sesión activa y redirige a /dashboard', () => {

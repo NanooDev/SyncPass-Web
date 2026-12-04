@@ -4,6 +4,17 @@ Todos los cambios relevantes del portal web (**React 19 + TypeScript + Vite 8 + 
 
 ---
 
+## [1.4.1] — 2026-12-03 *(Fix Registro Auto-Confirmado & Visibilidad Errores Cognito)*
+
+### Autenticación y Flujo de Entrada Web
+- **Registro sin bloqueo por correo ni redirección `localhost:3000` (`api/auth.js`):** `handleRegister` utiliza primero Supabase Admin API (`POST /auth/v1/admin/users` con `email_confirm: true`) para confirmar la cuenta al instante y emitir sesión JWT inmediata tanto para Web como para Android, manteniendo fallback a `/auth/v1/signup?redirect_to=<origen>/login` solo si `SUPABASE_KEY` no tiene permisos de administrador.
+- **Fin de redirecciones silenciosas (`RequireAuth.tsx`, `HomePage.tsx`, `AuthProvider.tsx`, `cognito-pkce.ts`, `LoginPage.tsx`):**
+  - `RequireAuth` dirige la acción principal a `/login` (correo/clave o creación de cuenta) evitando forzar Cognito al pulsar "Abrir Panel de Sede".
+  - `cognito-pkce.ts` y `AuthProvider.tsx` capturan y muestran diagnósticos claros ante `invalid_client_secret`, `?error=` OAuth y retornos hash de Supabase (`confirmed=1`), visible tanto en `HomePage` como en `LoginPage`.
+- **Verificación:** `oxlint` (`0` warnings/errors), `vite build` OK y `npm run cover` **61/61 tests** (`86%` Stmts / `89.09%` Líneas).
+
+---
+
 ## [1.4.0] — 2026-12-02 *(Revalidación Final `Fullstack 2 01-12` + Auditoría Codex/OpenCode)*
 
 ### Mobile-First Real, Roles `cliente`/`administrador` y Endurecimiento JSON

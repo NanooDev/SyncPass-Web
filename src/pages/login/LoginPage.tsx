@@ -24,7 +24,13 @@ export default function LoginPage() {
   const [regEmail, setRegEmail] = useState('')
   const [regPassword, setRegPassword] = useState('')
   const [regRole, setRegRole] = useState<Role>(ROLES.volunteer)
-  const [regSuccessMsg, setRegSuccessMsg] = useState('')
+  const [regSuccessMsg, setRegSuccessMsg] = useState(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('confirmed=1')) {
+      window.history.replaceState(null, '', window.location.pathname)
+      return '¡Tu correo fue confirmado! Inicia sesión con tu correo y contraseña.'
+    }
+    return ''
+  })
   const [regErrorMsg, setRegErrorMsg] = useState('')
   const [regLoading, setRegLoading] = useState(false)
 

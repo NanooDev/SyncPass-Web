@@ -183,11 +183,54 @@ describe('Handlers Serverless y Librería Compartida (Cobertura Completa)', () =
     expect(rOk.statusCode).toBe(200)
     expect(rOk.body.data.user.roles).toEqual(['coordinator'])
 
-    // Registro con confirmación de email pendiente (sin access_token)
+    // Registro directo confirmado vía Admin API -> 201 con JWT inmediato
     vi.stubGlobal(
       'fetch',
       vi
         .fn()
+        .mockResolvedValueOnce({ ok: true, status: 201, json: async () => ({ id: 'u2-admin', email: 'vec2@duocuc.cl' }) })
+        .mockResolvedValueOnce({ ok: true, status: 201, json: async () => ({}) }),
+    )
+    const rAdminOk = createMockRes()
+    await authHandler(
+      {
+        method: 'POST',
+        url: '/api/auth/registro',
+        body: { nombre: 'Vecino Dos', email: 'vec2@duocuc.cl', password: 'Password123' },
+      } as any,
+      rAdminOk,
+    )
+    expect(rAdminOk.statusCode).toBe(201)
+    expect(rAdminOk.body.access_token).toBeTruthy()
+    expect(rAdminOk.body.data.accessToken).toBeTruthy()
+    expect(rAdminOk.body.data.user.roles).toEqual(['attendee'])
+
+    // Registro duplicado en Admin API -> 409
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 422,
+        json: async () => ({ error_code: 'email_exists', msg: 'A user with this email address has already been registered' }),
+      }),
+    )
+    const rAdminDup = createMockRes()
+    await authHandler(
+      {
+        method: 'POST',
+        url: '/api/auth/registro',
+        body: { nombre: 'Vecino Dos', email: 'vec2@duocuc.cl', password: 'Password123' },
+      } as any,
+      rAdminDup,
+    )
+    expect(rAdminDup.statusCode).toBe(409)
+
+    // Fallback cuando Admin API responde 403 (clave anon) -> /signup con confirmación pendiente
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ message: 'User not allowed' }) })
         .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ user: { id: 'u2' } }) })
         .mockResolvedValueOnce({ ok: true, status: 201, json: async () => ({}) }),
     )
@@ -196,6 +239,7 @@ describe('Handlers Serverless y Librería Compartida (Cobertura Completa)', () =
       {
         method: 'POST',
         url: '/api/auth/registro',
+        headers: { origin: 'https://sync-pass-web-rho.vercel.app' },
         body: { nombre: 'Vecino Dos', email: 'vec2@duocuc.cl', password: 'Password123' },
       } as any,
       rConfirm,
@@ -203,6 +247,29 @@ describe('Handlers Serverless y Librería Compartida (Cobertura Completa)', () =
     expect(rConfirm.statusCode).toBe(201)
     expect(rConfirm.body.message).toMatch(/verifica tu correo/i)
     expect(rConfirm.body.data).toBeUndefined()
+
+    // Errores 503 y 400 compartidos en respondCreateUserError (admin y signup)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({ message: 'down' }) }))
+    const rReg503 = createMockRes()
+    await authHandler(
+      { method: 'POST', url: '/api/auth/registro', body: { nombre: 'Ana', email: 'ana@duocuc.cl', password: 'Password123' } } as any,
+      rReg503,
+    )
+    expect(rReg503.statusCode).toBe(503)
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({}) })
+        .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ message: 'weak password' }) }),
+    )
+    const rSignup400 = createMockRes()
+    await authHandler(
+      { method: 'POST', url: '/api/auth/registro', body: { nombre: 'Ana', email: 'ana@duocuc.cl', password: 'Password123' } } as any,
+      rSignup400,
+    )
+    expect(rSignup400.statusCode).toBe(400)
 
     // Registro datos inválidos y rutas 404/405
     const rReg400 = createMockRes()

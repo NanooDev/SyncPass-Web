@@ -115,11 +115,26 @@ function getInitialAuth(): { user: SyncPassUser | null; token: string | null } {
   return { user: null, token: null }
 }
 
+function getInitialAuthError(): string | null {
+  if (typeof window === 'undefined') return null
+  const searchParams = new URLSearchParams(window.location.search)
+  const oauthErr = searchParams.get('error_description') || searchParams.get('error')
+  if (oauthErr) {
+    return `AWS Cognito rechazó el inicio de sesión: ${oauthErr}. Puedes ingresar con tu correo y contraseña.`
+  }
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const hashErr = hashParams.get('error_description') || hashParams.get('error')
+  if (hashErr) {
+    return `Error de verificación en el enlace: ${hashErr}`
+  }
+  return null
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [initial] = useState(() => getInitialAuth())
   const [user, setUser] = useState<SyncPassUser | null>(initial.user)
   const [token, setToken] = useState<string | null>(initial.token)
-  const [authError, setAuthError] = useState<string | null>(null)
+  const [authError, setAuthError] = useState<string | null>(() => getInitialAuthError())
   const [isLoading, setIsLoading] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     const params = new URLSearchParams(window.location.search)
@@ -148,13 +163,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return true
   }
 
-  // Manejar retorno de Authorization Code (?code=...) con PKCE desde Cognito (sin secreto en navegador)
+  // Manejar retorno de Authorization Code (?code=...), errores OAuth (?error=...) y hash Supabase (#...)
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.location.search.includes('code=')) {
+    if (typeof window === 'undefined') {
       return
     }
 
     const searchParams = new URLSearchParams(window.location.search)
+    const oauthErr = searchParams.get('error_description') || searchParams.get('error')
+    if (oauthErr) {
+      sessionStorage.removeItem('cognito_code_verifier')
+      sessionStorage.removeItem('cognito_oauth_state')
+      window.history.replaceState(null, '', window.location.pathname)
+      return
+    }
+
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const hashErr = hashParams.get('error_description') || hashParams.get('error')
+    if (hashErr) {
+      window.history.replaceState(null, '', window.location.pathname)
+      return
+    }
+    if (hashParams.get('access_token') && hashParams.get('type') === 'signup') {
+      window.history.replaceState(null, '', window.location.pathname)
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login?confirmed=1'
+      }
+      return
+    }
+
+    if (!window.location.search.includes('code=')) {
+      return
+    }
+
     const code = searchParams.get('code')
     const returnedState = searchParams.get('state') || ''
     const expectedState = sessionStorage.getItem('cognito_oauth_state') || ''

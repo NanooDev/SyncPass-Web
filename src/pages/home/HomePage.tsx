@@ -110,24 +110,77 @@ export default function HomePage() {
             Desde juntas de vecinos en Maipú y Lo Espejo hasta recintos sin cobertura móvil: pasa lista con código QR o RUT en dos segundos, guarda todo en el teléfono y sincroniza cuando vuelva la señal.
           </p>
 
-          <div className={styles.actions}>
-            <Link href="/dashboard" className={styles.primaryBtn}>
-              <span>Abrir Panel de Sede</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </Link>
+          {auth.authError && (
+            <div
+              role="alert"
+              style={{
+                background: 'rgba(239, 68, 68, 0.12)',
+                border: '1px solid rgba(239, 68, 68, 0.45)',
+                color: '#ef4444',
+                padding: '0.85rem 1rem',
+                borderRadius: '12px',
+                fontSize: '0.88rem',
+                marginBottom: '1rem',
+                fontWeight: 600,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.5rem',
+              }}
+            >
+              <span>{auth.authError}</span>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <Link href="/login" style={{ color: '#059669', textDecoration: 'underline', fontWeight: 700 }}>
+                  Ingresar con correo o crear cuenta
+                </Link>
+                {auth.clearAuthError && (
+                  <button
+                    type="button"
+                    onClick={() => auth.clearAuthError?.()}
+                    style={{
+                      background: 'transparent',
+                      border: '1px solid rgba(239, 68, 68, 0.4)',
+                      color: '#ef4444',
+                      borderRadius: '6px',
+                      padding: '0.2rem 0.55rem',
+                      fontSize: '0.78rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Cerrar aviso
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
-            {!isAuthenticated && (
-              <button onClick={handleCognitoLogin} className={styles.secondaryBtn}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                  <polyline points="10 17 15 12 10 7" />
-                  <line x1="15" y1="12" x2="3" y2="12" />
+          <div className={styles.actions}>
+            {isAuthenticated ? (
+              <Link href="/dashboard" className={styles.primaryBtn}>
+                <span>Abrir Panel de Sede</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
                 </svg>
-                <span>Ingresar con cuenta Duoc</span>
-              </button>
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className={styles.primaryBtn}>
+                  <span>Iniciar sesión / Crear cuenta</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </Link>
+
+                <button onClick={handleCognitoLogin} className={styles.secondaryBtn}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                    <polyline points="10 17 15 12 10 7" />
+                    <line x1="15" y1="12" x2="3" y2="12" />
+                  </svg>
+                  <span>Ingresar con cuenta Duoc</span>
+                </button>
+              </>
             )}
           </div>
 

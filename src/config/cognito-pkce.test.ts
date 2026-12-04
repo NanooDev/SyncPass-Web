@@ -94,6 +94,11 @@ describe('cognito-pkce (OAuth 2.0 + PKCE S256)', () => {
         .fn()
         .mockResolvedValueOnce({ ok: false, status: 400, text: async () => 'invalid_grant' })
         .mockResolvedValueOnce({
+          ok: false,
+          status: 400,
+          text: async () => JSON.stringify({ error: 'invalid_client', error_description: 'invalid_client_secret' }),
+        })
+        .mockResolvedValueOnce({
           ok: true,
           status: 200,
           json: async () => ({ id_token: 'id-jwt', access_token: 'acc-jwt' }),
@@ -103,6 +108,10 @@ describe('cognito-pkce (OAuth 2.0 + PKCE S256)', () => {
     await expect(
       exchangeCodeForTokens('https://auth.example.com', 'client-abc', 'http://localhost/', 'bad-code', 'ver-1'),
     ).rejects.toThrow(/Cognito token error \(400\): invalid_grant/)
+
+    await expect(
+      exchangeCodeForTokens('https://auth.example.com', 'client-abc', 'http://localhost/', 'bad-code', 'ver-1'),
+    ).rejects.toThrow(/invalid_client_secret/i)
 
     const tokens = await exchangeCodeForTokens(
       'https://auth.example.com',

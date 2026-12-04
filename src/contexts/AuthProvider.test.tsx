@@ -147,6 +147,32 @@ describe('AuthProvider (JWT Restore, PKCE Callback y Protección CSRF)', () => {
     expect(sessionStorage.getItem('cognito_code_verifier')).toBeNull()
   })
 
+  it('muestra authError cuando Cognito redirige con ?error= o #error_description= y limpia la URL', async () => {
+    window.history.replaceState(null, '', '/?error=invalid_scope&error_description=Bad+scope')
+
+    const { unmount } = render(
+      <AuthProvider>
+        <AuthConsumerProbe />
+      </AuthProvider>,
+    )
+
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-err')).toHaveTextContent(/AWS Cognito rechazó el inicio de sesión: Bad scope/i),
+    )
+    expect(window.location.search).toBe('')
+    unmount()
+
+    window.history.replaceState(null, '', '/#error_description=Link+expired')
+    render(
+      <AuthProvider>
+        <AuthConsumerProbe />
+      </AuthProvider>,
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-err')).toHaveTextContent(/Error de verificación en el enlace: Link expired/i),
+    )
+  })
+
   it('completa intercambio PKCE válido en callback sin redirigir cuando está en ruta distinta y permite logout', async () => {
     const idToken = encodeJwt({
       sub: 'cog-sub-1',
