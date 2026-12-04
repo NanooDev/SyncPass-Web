@@ -91,6 +91,8 @@ describe('HomePage (Portada Vinculación con el Medio)', () => {
     expect(screen.getByText(/sin planillas de papel ni filas/i)).toBeInTheDocument()
     expect(screen.getByText(/3 sedes/i)).toBeInTheDocument()
     expect(screen.getByText(/Funciona aunque no haya señal en la sede/i)).toBeInTheDocument()
+    expect(screen.getByText(/Participante Demo · BEN-00101/i)).toBeInTheDocument()
+    expect(screen.getByText(/UID: DEMO-SYNCPASS/i)).toBeInTheDocument()
 
     // Toggle interactivo de tarjeta QR 3D y síntesis de sonido
     const toggleTarget = screen.getByText(/QR Real: ¡Escanéalo con tu celular!/i)
@@ -117,6 +119,9 @@ describe('HomePage (Portada Vinculación con el Medio)', () => {
 
     render(<HomePage />)
     expect(screen.getByText(/Bienvenido a SyncPass, Mariano Docente/i)).toBeInTheDocument()
+    expect(screen.getByText('MD')).toBeInTheDocument()
+    expect(screen.getByText('Mariano Docente')).toBeInTheDocument()
+    expect(screen.getByText(/IDENTIDAD VALIDADA/i)).toBeInTheDocument()
     expect(screen.getByText('Docente Coordinador')).toBeInTheDocument()
     expect(screen.getByText('Estudiante Voluntario')).toBeInTheDocument()
     expect(screen.getByText('Beneficiario Comunitario')).toBeInTheDocument()

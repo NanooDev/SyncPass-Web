@@ -4,17 +4,50 @@ import { Link, useLocation } from 'wouter'
 import QRCode from 'qrcode'
 import { useDocumentTitle } from '../../hooks/use-document-title/useDocumentTitle.ts'
 import { useAuth } from '../../hooks/use-auth/useAuth.ts'
+import { useUserRoles } from '../../hooks/use-roles/useRoles.ts'
+import { ROLE_LABELS } from '../../config/auth.ts'
 import styles from './HomePage.module.css'
+
+/** Calcula 2 iniciales legibles para el avatar de credencial SyncPass. */
+function getPassInitials(label: string): string {
+  const parts = label.trim().split(/[\s._-]+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase()
+  }
+  const clean = (parts[0] || 'SP').slice(0, 2)
+  return clean.toUpperCase() || 'SP'
+}
+
+/** Genera un identificador sintético estable por usuario sin exponer datos personales. */
+function buildCredentialUid(seed: string): string {
+  let hash = 0
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = ((hash * 31) + seed.charCodeAt(i)) >>> 0
+  }
+  const code = String(hash % 9000 + 1000)
+  return `SP-${code}-SYNCPASS`
+}
 
 export default function HomePage() {
   useDocumentTitle('Sync Pass | Vinculación Territorial Duoc UC')
 
   const auth = useAuth()
   const auth0 = useAuth0()
+  const userRoles = useUserRoles()
   const [, setLocation] = useLocation()
 
   const isAuthenticated = auth.isAuthenticated || auth0.isAuthenticated
   const user = auth.user
+  const activeEmail = user?.email || auth0.user?.email || ''
+  const rawDisplayName = user?.name?.trim() || auth0.user?.name?.trim() || activeEmail.split('@')[0] || ''
+  const passName = isAuthenticated && rawDisplayName ? rawDisplayName : 'Participante Demo · BEN-00101'
+  const primaryRoleSlug = userRoles[0] || 'attendee'
+  const passRoleLabel = isAuthenticated
+    ? `${ROLE_LABELS[primaryRoleSlug] ?? 'Participante Comunitario'} · Duoc UC`
+    : 'Ejemplo de Credencial · Duoc UC'
+  const passInitials = isAuthenticated && rawDisplayName ? getPassInitials(rawDisplayName) : 'SP'
+  const passUid = isAuthenticated ? buildCredentialUid(activeEmail || passName) : 'DEMO-SYNCPASS'
+  const passStatusLabel = isAuthenticated ? 'IDENTIDAD VALIDADA' : 'VISTA PREVIA QR'
 
   // Simulador de escaneo en la tarjeta 3D interactiva
   const [scannedPass, setScannedPass] = useState(false)
@@ -49,7 +82,7 @@ export default function HomePage() {
   // Generar código QR real y 100% escaneable por teléfonos
   useEffect(() => {
     if (!qrCanvasRef.current) return
-    const payload = `${window.location.origin}/dashboard?verified=true&rut=19.482.901-5&asistente=Mariano+Acevedo&taller=Alfabetizacion+Digital`
+    const payload = `${window.location.origin}/dashboard?verified=true&uid=${encodeURIComponent(passUid)}&titular=${encodeURIComponent(passName)}&taller=Alfabetizacion+Digital`
     QRCode.toCanvas(qrCanvasRef.current, payload, {
       width: 154,
       margin: 1,
@@ -58,7 +91,7 @@ export default function HomePage() {
         light: '#ffffff',
       },
     }).catch(() => {})
-  }, [])
+  }, [passName, passUid])
 
   const handleTogglePass = () => {
     setScannedPass((prev) => {
@@ -236,10 +269,10 @@ export default function HomePage() {
             </div>
 
             <div className={styles.passCardUser}>
-              <div className={styles.passUserAvatar}>MA</div>
+              <div className={styles.passUserAvatar}>{passInitials}</div>
               <div className={styles.passUserInfo}>
-                <h4>Mariano Acevedo</h4>
-                <p>Estudiante Voluntario · Duoc UC</p>
+                <h4>{passName}</h4>
+                <p>{passRoleLabel}</p>
                 <p style={{ color: '#34d399', fontWeight: 700, marginTop: '2px' }}>
                   Alfabetización Digital N°14
                 </p>
@@ -267,8 +300,8 @@ export default function HomePage() {
             </div>
 
             <div className={styles.passCardFooter}>
-              <span>UID: 2988-SYNCPASS</span>
-              <span>IDENTIDAD VALIDADA</span>
+              <span>UID: {passUid}</span>
+              <span>{passStatusLabel}</span>
             </div>
           </div>
         </div>
@@ -282,11 +315,11 @@ export default function HomePage() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
-              <span>Sesión Verificada · AWS Cognito (JWT RS256)</span>
+              <span>Sesión Verificada · {auth.user?.authProvider === 'bff' ? 'SyncPass JWT' : 'AWS Cognito / OIDC'}</span>
             </div>
-            <h2>Bienvenido a SyncPass, {user?.name || user?.email?.split('@')[0] || 'Mariano'}</h2>
+            <h2>Bienvenido a SyncPass, {user?.name || user?.email?.split('@')[0] || 'Participante'}</h2>
             <p>
-              Sesión activa con el correo <b style={{ color: 'var(--text-main)' }}>{user?.email || 'mariano.acevedo@duocuc.cl'}</b>.
+              Sesión activa con el correo <b style={{ color: 'var(--text-main)' }}>{activeEmail || 'usuario@duocuc.cl'}</b>.
               Selecciona el rol con el que deseas operar:
             </p>
           </div>

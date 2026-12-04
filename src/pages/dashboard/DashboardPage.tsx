@@ -828,8 +828,10 @@ export default function DashboardPage() {
           <div
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: '0.85rem',
               marginBottom: '1.25rem',
             }}
           >
@@ -1068,9 +1070,10 @@ export default function DashboardPage() {
               background: 'var(--bg-card)',
               borderRadius: '20px',
               border: '1px solid var(--border)',
-              padding: '1.75rem',
+              padding: 'clamp(1rem, 3.5vw, 1.75rem)',
               boxShadow: 'var(--shadow-card)',
               marginBottom: '1.5rem',
+              overflow: 'hidden',
             }}
           >
             {/* Field Status & Offline Switch Bar */}
@@ -1149,23 +1152,28 @@ export default function DashboardPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
                 gap: '1.5rem',
               }}
             >
               {/* Form Manual */}
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <h3 style={{ fontSize: '1rem', color: 'var(--text-main)', marginBottom: '0.75rem' }}>
                   Acreditación Rápida por Cédula / RUT
                 </h3>
-                <form onSubmit={handleAccreditation} style={{ display: 'flex', gap: '0.5rem' }}>
+                <form
+                  onSubmit={handleAccreditation}
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', width: '100%' }}
+                >
                   <input
                     type="text"
                     value={manualRut}
                     onChange={(e) => setManualRut(e.target.value)}
                     placeholder="Ej: 19.823.456-7"
                     style={{
-                      flex: 1,
+                      flex: '1 1 160px',
+                      minWidth: 0,
+                      width: '100%',
                       background: 'var(--bg-subtle)',
                       border: '1px solid var(--border)',
                       color: 'var(--text-main)',
@@ -1176,6 +1184,8 @@ export default function DashboardPage() {
                   <button
                     type="submit"
                     style={{
+                      flex: '0 0 auto',
+                      whiteSpace: 'nowrap',
                       background: 'var(--brand-emerald)',
                       color: '#fff',
                       border: 'none',
@@ -1191,7 +1201,17 @@ export default function DashboardPage() {
 
                 {/* Visor de Cámara y HUD Óptico */}
                 <div className={styles.scannerHud} style={{ marginTop: '1.25rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '0.75rem' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      width: '100%',
+                      marginBottom: '0.75rem',
+                    }}
+                  >
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                       Visor Óptico en Terreno
                     </span>
@@ -1206,6 +1226,8 @@ export default function DashboardPage() {
                         borderRadius: '8px',
                         fontSize: '0.75rem',
                         fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
                         cursor: 'pointer',
                       }}
                     >
@@ -1257,7 +1279,7 @@ export default function DashboardPage() {
               </div>
 
               {/* Registro Reciente */}
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <h3 style={{ fontSize: '1rem', color: 'var(--text-main)', marginBottom: '0.75rem' }}>
                   Acreditaciones Recientes en este Dispositivo
                 </h3>
@@ -1300,7 +1322,7 @@ export default function DashboardPage() {
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
             gap: '1.5rem',
           }}
         >
@@ -1310,9 +1332,10 @@ export default function DashboardPage() {
               background: 'var(--bg-card)',
               borderRadius: '20px',
               border: '1px solid var(--border)',
-              padding: '2rem',
+              padding: 'clamp(1.1rem, 3.5vw, 2rem)',
               boxShadow: 'var(--shadow-card)',
               textAlign: 'center',
+              minWidth: 0,
             }}
           >
             <div
@@ -1331,11 +1354,11 @@ export default function DashboardPage() {
             >
               Credencial Digital SyncPass
             </div>
-            <h3 style={{ fontSize: '1.25rem', color: 'var(--text-main)', marginBottom: '0.25rem' }}>
-              María González Valenzuela
+            <h3 style={{ fontSize: '1.25rem', color: 'var(--text-main)', marginBottom: '0.25rem', overflowWrap: 'anywhere' }}>
+              {localAuth.user?.name || localAuth.user?.email?.split('@')[0] || 'Participante Comunitario'}
             </h3>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-              RUT: 12.345.678-9 · Vecina Titular
+              Código BEN-00101 · Vecino Titular
             </p>
 
             <div
@@ -1375,8 +1398,9 @@ export default function DashboardPage() {
               background: 'var(--bg-card)',
               borderRadius: '20px',
               border: '1px solid var(--border)',
-              padding: '2rem',
+              padding: 'clamp(1.1rem, 3.5vw, 2rem)',
               boxShadow: 'var(--shadow-card)',
+              minWidth: 0,
             }}
           >
             <h3 style={{ fontSize: '1.25rem', color: 'var(--text-main)', marginBottom: '0.25rem' }}>
@@ -1453,15 +1477,15 @@ export default function DashboardPage() {
                   >
                     ¿Cómo calificarías la utilidad de este taller?
                   </label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         type="button"
                         key={star}
                         onClick={() => setSurveyRating(star)}
                         style={{
-                          flex: 1,
-                          padding: '0.6rem 0',
+                          flex: '1 1 52px',
+                          padding: '0.6rem 0.25rem',
                           background: star <= surveyRating ? 'var(--brand-indigo)' : 'var(--bg-subtle)',
                           color: star <= surveyRating ? '#ffffff' : 'var(--text-muted)',
                           border: '1px solid ' + (star <= surveyRating ? 'var(--brand-indigo)' : 'var(--border)'),
@@ -1536,15 +1560,17 @@ export default function DashboardPage() {
             background: 'var(--bg-card)',
             borderRadius: '20px',
             border: '1px solid var(--border)',
-            padding: '2rem',
+            padding: 'clamp(1rem, 3.5vw, 2rem)',
             boxShadow: 'var(--shadow-card)',
           }}
         >
           <div
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: '0.75rem',
               marginBottom: '1.5rem',
             }}
           >
@@ -1562,6 +1588,8 @@ export default function DashboardPage() {
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
               }}
             >
               Gestionar Usuarios
@@ -1571,7 +1599,7 @@ export default function DashboardPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
               gap: '1rem',
             }}
           >
@@ -1598,14 +1626,23 @@ export default function DashboardPage() {
           <div
             style={{
               marginTop: '1.5rem',
-              padding: '1.5rem',
+              padding: 'clamp(0.95rem, 3.5vw, 1.5rem)',
               background: 'var(--bg-subtle)',
               borderRadius: '16px',
               border: '1px solid var(--border)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-              <div>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.65rem',
+                marginBottom: '1rem',
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
                 <h3 style={{ fontSize: '1.1rem', color: 'var(--text-main)', margin: 0 }}>
                   Centro de Notificaciones y Avisos
                 </h3>
@@ -1622,14 +1659,16 @@ export default function DashboardPage() {
                   background: 'rgba(16, 185, 129, 0.12)',
                   color: 'var(--brand-emerald)',
                   border: '1px solid rgba(16, 185, 129, 0.25)',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 SSE En Vivo
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-              <div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+              <div style={{ minWidth: 0 }}>
                 <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
                   Destinatario (Email del usuario)
                 </label>
@@ -1639,6 +1678,7 @@ export default function DashboardPage() {
                   onChange={(e) => setPushTargetEmail(e.target.value)}
                   style={{
                     width: '100%',
+                    boxSizing: 'border-box',
                     padding: '0.6rem 0.85rem',
                     borderRadius: '8px',
                     border: '1px solid var(--border)',
@@ -1650,7 +1690,7 @@ export default function DashboardPage() {
 
               </div>
 
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
                   Título del Mensaje
                 </label>
@@ -1660,6 +1700,7 @@ export default function DashboardPage() {
                   onChange={(e) => setPushTitle(e.target.value)}
                   style={{
                     width: '100%',
+                    boxSizing: 'border-box',
                     padding: '0.6rem 0.85rem',
                     borderRadius: '8px',
                     border: '1px solid var(--border)',
@@ -1671,7 +1712,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div style={{ marginBottom: '1rem' }}>
+            <div style={{ marginBottom: '1rem', minWidth: 0 }}>
               <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
                 Cuerpo de la Notificación
               </label>
@@ -1681,6 +1722,7 @@ export default function DashboardPage() {
                 onChange={(e) => setPushMessage(e.target.value)}
                 style={{
                   width: '100%',
+                  boxSizing: 'border-box',
                   padding: '0.6rem 0.85rem',
                   borderRadius: '8px',
                   border: '1px solid var(--border)',

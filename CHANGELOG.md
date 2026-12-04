@@ -4,6 +4,19 @@ Todos los cambios relevantes del portal web (**React 19 + TypeScript + Vite 8 + 
 
 ---
 
+## [1.4.3] — 2026-12-03 *(Pulido Mobile 360px & Credencial Dinámica por Usuario)*
+
+### Frontend UI Responsive y Credencial
+- **Ajustes responsive en móvil (`Layout.module.css`, `HomePage.module.css`, `DashboardPage.tsx` / `.module.css`):**
+  - Navbar `Sync Pass` sin quiebre de línea (`white-space: nowrap`) y enlaces desplazables sin comprimir controles.
+  - Voluntario: `flexWrap` + `minWidth: 0` en el formulario de acreditación por RUT para evitar que el botón `Registrar` sobresalga del borde en pantallas de `360px`, y `Activar Cámara` alineado sin cortes forzados.
+  - Admin: badge `SSE En Vivo` en una línea (`white-space: nowrap`), `padding` fluido con `clamp(...)` y grilla `minmax(min(100%, 220px), 1fr)` para alinear al `100%` los 3 campos de notificación (`Destinatario`, `Título`, `Cuerpo`).
+  - Beneficiario / Docente: grillas con `minmax(min(100%, ...), 1fr)` y botones de valoración flexibles en encuesta.
+- **Credencial dinámica en portada y panel (`HomePage.tsx`, `DashboardPage.tsx`, `useRoles.ts`):** La credencial QR ya no muestra fijo `"Mariano Acevedo"` ni `"UID: 2988-SYNCPASS"`: ante visitantes públicos muestra `Participante Demo · BEN-00101` (`DEMO-SYNCPASS`, `VISTA PREVIA QR`), y al iniciar sesión muestra el nombre real, iniciales, rol activo y UID derivado de la cuenta autenticada.
+- **Verificación:** `npm run lint` (`0` warnings/errors), `vite build` OK y `npm run cover` **18/18 archivos · 61/61 tests** (`86.15%` Stmts / `89.15%` Líneas).
+
+---
+
 ## [1.4.2] — 2026-12-03 *(Nuevo App Client SPA Público sin Secreto en AWS Cognito)*
 
 ### Autenticación Web y Móvil

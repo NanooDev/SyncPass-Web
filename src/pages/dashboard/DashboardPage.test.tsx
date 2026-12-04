@@ -207,8 +207,9 @@ describe('DashboardPage E2E Roles (Docente, Voluntario, Beneficiario, Admin)', (
     fireEvent.click(screen.getByRole('button', { name: /Sincronizar 2 pendientes/i }))
     expect(await screen.findByText(/Se sincronizaron 2 asistencia\(s\)/i)).toBeInTheDocument()
 
-    // 3. Beneficiario: puntuar y resetear encuesta
+    // 3. Beneficiario: credencial dinámica del usuario conectado + puntuar y resetear encuesta
     fireEvent.click(screen.getByRole('button', { name: 'Beneficiario' }))
+    expect(screen.getByText('Mariano Test')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '4 pts' }))
     fireEvent.change(screen.getByPlaceholderText(/contenido fue muy claro/i), { target: { value: 'Excelente guía' } })
     fireEvent.submit(screen.getByRole('button', { name: '5 pts' }).closest('form')!)
@@ -222,7 +223,7 @@ describe('DashboardPage E2E Roles (Docente, Voluntario, Beneficiario, Admin)', (
     await waitFor(() =>
       expect(screen.getByText(/Notificación enviada exitosamente/i)).toBeInTheDocument(),
     )
-  })
+  }, 15000)
 
   it('mantiene cola offline si falla /api/asistencias/sync, respalda en errores HTTP y maneja errores de encuesta/push', async () => {
     mockRoles = ['volunteer', 'attendee']

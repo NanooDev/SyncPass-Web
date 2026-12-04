@@ -7,7 +7,7 @@ export function useUserRoles(): string[] {
   const auth = useAuth()
   const { user: auth0User } = useAuth0()
 
-  if (auth.isAuthenticated && auth.roles.length > 0) {
+  if (auth.isAuthenticated && Array.isArray(auth.roles) && auth.roles.length > 0) {
     return auth.roles
   }
 

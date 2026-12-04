@@ -115,7 +115,7 @@
   font-weight: 900;
   line-height: 1.18;
   color: var(--text-main);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
   margin-bottom: 0.85rem;
 }
 
@@ -331,16 +331,23 @@
   flex-shrink: 0;
 }
 
+.passUserInfo {
+  min-width: 0;
+  text-align: left;
+}
+
 .passUserInfo h4 {
   font-size: 1rem;
   font-weight: 800;
   color: #ffffff;
   margin-bottom: 0.15rem;
+  overflow-wrap: anywhere;
 }
 
 .passUserInfo p {
   font-size: 0.78rem;
   color: #94a3b8;
+  overflow-wrap: anywhere;
 }
 
 /* Simulador QR */
@@ -389,8 +396,10 @@
 
 .passCardFooter {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.4rem;
   font-size: 0.74rem;
   color: #94a3b8;
   font-family: var(--mono);
@@ -678,7 +687,7 @@
   }
 
   .roleCardsGrid {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
     gap: 1.25rem;
   }
 
