@@ -207,6 +207,8 @@
 .metricItem {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .metricValue {
@@ -279,8 +281,10 @@
   align-items: center;
   gap: 0.5rem;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: #ffffff;
+  text-align: left;
+  min-width: 0;
 }
 
 .passCardBrandDot {
@@ -716,5 +720,10 @@
 
   .heroLeft {
     align-items: flex-start;
+  }
+
+  .metricItem {
+    align-items: flex-start;
+    text-align: left;
   }
 }

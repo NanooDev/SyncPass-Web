@@ -74,6 +74,9 @@ export default function DashboardPage() {
       : [primaryRole]
   const activeRole: Role =
     selectedViewRole && allowedSwitchRoles.includes(selectedViewRole) ? selectedViewRole : primaryRole
+  const canReadAsistencias = roles.some(
+    (r) => r === ROLES.admin || r === ROLES.coordinator || r === ROLES.volunteer,
+  )
 
   const [projects, setProjects] = useState<CommunityProject[]>(() => {
     try {
@@ -207,25 +210,27 @@ export default function DashboardPage() {
         }
       })
 
-    fetch('/api/asistencias', { method: 'GET', headers })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!active || !json || !Array.isArray(json.datos) || json.datos.length === 0) return
-        const mapped = json.datos.slice(0, 8).map((item: { nombreBeneficiario?: string; rut?: string; timestamp?: number; metodo?: string }) => {
-          const d = item.timestamp ? new Date(Number(item.timestamp)) : new Date()
-          const hh = String(d.getHours()).padStart(2, '0')
-          const mm = String(d.getMinutes()).padStart(2, '0')
-          const metodoLabel = item.metodo === 'QR' ? 'QR Validado' : 'Registro Manual'
-          return `${item.nombreBeneficiario || 'Vecino'} (${item.rut || 'S/R'}) · ${hh}:${mm} hrs · ${metodoLabel}`
+    if (canReadAsistencias) {
+      fetch('/api/asistencias', { method: 'GET', headers })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (!active || !json || !Array.isArray(json.datos) || json.datos.length === 0) return
+          const mapped = json.datos.slice(0, 8).map((item: { nombreBeneficiario?: string; rut?: string; timestamp?: number; metodo?: string }) => {
+            const d = item.timestamp ? new Date(Number(item.timestamp)) : new Date()
+            const hh = String(d.getHours()).padStart(2, '0')
+            const mm = String(d.getMinutes()).padStart(2, '0')
+            const metodoLabel = item.metodo === 'QR' ? 'QR Validado' : 'Registro Manual'
+            return `${item.nombreBeneficiario || 'Vecino'} (${item.rut || 'S/R'}) · ${hh}:${mm} hrs · ${metodoLabel}`
+          })
+          setAccreditedList(mapped)
         })
-        setAccreditedList(mapped)
-      })
-      .catch(() => {})
+        .catch(() => {})
+    }
 
     return () => {
       active = false
     }
-  }, [localAuth.token])
+  }, [localAuth.token, canReadAsistencias])
 
   const openCreateModal = () => {
     setEditingProject(null)
@@ -1477,21 +1482,21 @@ export default function DashboardPage() {
                   >
                     ¿Cómo calificarías la utilidad de este taller?
                   </label>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '0.4rem' }}>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         type="button"
                         key={star}
                         onClick={() => setSurveyRating(star)}
                         style={{
-                          flex: '1 1 52px',
-                          padding: '0.6rem 0.25rem',
+                          padding: '0.55rem 0.15rem',
                           background: star <= surveyRating ? 'var(--brand-indigo)' : 'var(--bg-subtle)',
                           color: star <= surveyRating ? '#ffffff' : 'var(--text-muted)',
                           border: '1px solid ' + (star <= surveyRating ? 'var(--brand-indigo)' : 'var(--border)'),
                           borderRadius: '8px',
                           fontWeight: 700,
-                          fontSize: '0.9rem',
+                          fontSize: '0.8rem',
+                          whiteSpace: 'nowrap',
                           cursor: 'pointer',
                         }}
                       >
