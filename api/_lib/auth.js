@@ -12,7 +12,7 @@ const COGNITO_REGION = process.env.COGNITO_REGION || 'us-east-1'
 const COGNITO_ISSUER =
   process.env.COGNITO_ISSUER ||
   `https://cognito-idp.${COGNITO_REGION}.amazonaws.com/${COGNITO_USER_POOL_ID}`
-const COGNITO_CLIENT_ID = process.env.COGNITO_CLIENT_ID || '2988naivr3qfmjhhm35k5lubvd'
+const COGNITO_CLIENT_ID = process.env.COGNITO_CLIENT_ID || '3mj7vlbck4slvhijbfekga5ta3'
 
 const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || 'dev-qd6i88udlr5yzjtv.us.auth0.com'
 const AUTH0_ISSUER = process.env.AUTH0_ISSUER || `https://${AUTH0_DOMAIN}/`

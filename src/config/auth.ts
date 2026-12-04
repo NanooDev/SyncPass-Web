@@ -6,7 +6,7 @@ export const COGNITO_USER_POOL_ID: string =
   env.VITE_COGNITO_USER_POOL_ID ?? 'us-east-1_RlB8Ft9Z2'
 
 export const COGNITO_CLIENT_ID: string =
-  env.VITE_COGNITO_CLIENT_ID ?? '2988naivr3qfmjhhm35k5lubvd'
+  env.VITE_COGNITO_CLIENT_ID ?? '3mj7vlbck4slvhijbfekga5ta3'
 
 export const COGNITO_DOMAIN: string =
   env.VITE_COGNITO_DOMAIN ??

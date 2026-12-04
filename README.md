@@ -62,10 +62,10 @@ El sistema implementa un control de acceso basado en roles con 4 perfiles difere
 
 - **Región:** `us-east-1` (N. Virginia)
 - **User Pool ID:** `us-east-1_RlB8Ft9Z2`
-- **App Client ID:** `2988naivr3qfmjhhm35k5lubvd`
+- **App Client ID:** `3mj7vlbck4slvhijbfekga5ta3`
 - **Dominio Hosted UI:** `https://us-east-1rlb8ft9z2.auth.us-east-1.amazoncognito.com`
 - **Flujo de Autenticación:** Authorization Code Grant con PKCE (S256)
-- **URL de Retorno (Web):** `http://localhost:5173/`
+- **URL de Retorno (Web):** `https://sync-pass-web-rho.vercel.app/` y `http://localhost:5173/`
 
 ---
 

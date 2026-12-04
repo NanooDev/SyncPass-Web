@@ -4,6 +4,13 @@ Todos los cambios relevantes del portal web (**React 19 + TypeScript + Vite 8 + 
 
 ---
 
+## [1.4.2] — 2026-12-03 *(Nuevo App Client SPA Público sin Secreto en AWS Cognito)*
+
+### Autenticación Web y Móvil
+- **Migración a Cognito Public Client PKCE (`src/config/auth.ts`, `api/_lib/auth.js`, `README.md`):** Se actualizó el `COGNITO_CLIENT_ID` por defecto de `2988naivr3qfmjhhm35k5lubvd` al nuevo App Client `SyncPass-SPA` (`3mj7vlbck4slvhijbfekga5ta3`) sin `client_secret`, compatible con OAuth2 + PKCE tanto en Vercel SPA como en Android (`com.example.kotlinlogin://cognito/callback`).
+
+---
+
 ## [1.4.1] — 2026-12-03 *(Fix Registro Auto-Confirmado & Visibilidad Errores Cognito)*
 
 ### Autenticación y Flujo de Entrada Web
