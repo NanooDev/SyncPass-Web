@@ -13,7 +13,7 @@
 > 1. **Capa de Vista (`ui/*Screen.kt`, `ui/components/*`):** Son funciones `@Composable` de Jetpack Compose (`DocenteScreen`, `VoluntarioScreen`, `BeneficiarioScreen`, `AdminScreen`). Solo dibujan la interfaz observando un `StateFlow<UiState>` inmutable y llaman a funciones `onAlgo()` del ViewModel. **No contienen lógica de negocio ni acceso a datos.**
 > 2. **Capa de ViewModel y Estado (`ui/*ViewModel.kt`, `ui/*UiState.kt`):** Es el controlador de estado de cada vista (equivalente a los `useState`/`useEffect` tipados en React). Maneja la lógica de presentación y validación (como evaluar la geocerca GPS), ejecuta corrutinas en `viewModelScope` y se comunica únicamente con la interfaz del repositorio en el dominio.
 > 3. **Capa de Dominio (`domain/model`, `domain/repository/SyncPassRepository.kt`):** Contiene las entidades puras de negocio (`TallerEvento`, `AsistenciaRegistro`, `EncuestaSatisfaccion`) y la **interfaz `SyncPassRepository`**. No depende de Retrofit ni de Room.
-> 4. **Capa de Datos (`data/repository`, `data/datasource`, `data/local`, `data/remote`):** `SyncPassRepositoryImpl` implementa la interfaz del dominio y coordina dos fuentes de datos (`SyncPassLocalDataSource` para **Room/SQLite** local y `SyncPassRemoteDataSource` para **Retrofit/OkHttp** hacia **Supabase PostgreSQL**)."
+> 4. **Capa de Datos (`data/repository`, `data/datasource`, `data/local`, `data/remote`):** `SyncPassRepositoryImpl` implementa la interfaz del dominio y coordina dos fuentes de datos (`SyncPassLocalDataSource` sobre `AppDatabase` con contrato `@Database` + almacenamiento JSON persistente en `Context.filesDir`, y `SyncPassRemoteDataSource` con **Retrofit/OkHttp** hacia **Supabase PostgreSQL**)."
 
 ---
 
@@ -21,7 +21,7 @@
 **Respuesta exacta:**
 > "Por el principio de **Inversión de Dependencias (D de SOLID)**.
 > Si el `ViewModel` hiciera `new SyncPassRepositoryImpl()`, el dominio quedaría amarrado a las librerías de acceso a datos (`Retrofit`, `Room`) y además crearía múltiples instancias en memoria cada vez que se abre una pantalla, gastando más memoria RAM y batería del teléfono.
-> Al dejar la interfaz `SyncPassRepository` en `domain/repository` y cablearla en el paquete `di/` (`NetworkModule`, `DatabaseModule`, `RepositoryModule`) mediante instancias únicas (`@Singleton`), el `ViewModel` solo conoce el contrato de la interfaz, y clientes costosos como `OkHttpClient`, `Retrofit` y `AppDatabase` se instancian **una sola vez en memoria** durante todo el ciclo de vida de la app."
+> Al dejar la interfaz `SyncPassRepository` en `domain/repository` y cablearla manualmente en el paquete `di/` (`NetworkModule`, `DatabaseModule`, `RepositoryModule`) mediante `object` + `by lazy` sin Hilt, el `ViewModel` solo conoce el contrato de la interfaz, y clientes costosos como `OkHttpClient`, `Retrofit` y `AppDatabase` se instancian **una sola vez en memoria** durante todo el ciclo de vida de la app."
 
 ---
 
@@ -40,7 +40,7 @@
 **Respuesta exacta:**
 > "El flujo completo ocurre en 4 pasos:
 > 1. **Captura en terreno (`VoluntarioViewModel.onCodeScanned`):** Cuando el voluntario escanea un código QR con el interruptor `isOffline = true`, el ViewModel valida el código con `QrCameraHardwareHelper`, calcula la distancia GPS con `LocationHardwareHelper` y llama a `repository.registrarAsistencia(..., isOffline = true)`.
-> 2. **Guardado local (`SyncPassRepositoryImpl` -> `SyncPassLocalDataSource`):** Se crea un `AsistenciaEntity` con `sincronizado = false` (`0` en SQLite/Room) y se guarda en la tabla local `registro_asistencia_local` mediante `SyncPassDao.upsertAsistencia()`. En la pantalla aparece con insignia ámbar **Pendiente** y aumenta el contador `pendingSyncCount`.
+> 2. **Guardado local (`SyncPassRepositoryImpl` -> `SyncPassLocalDataSource`):** Se crea un `AsistenciaEntity` con `sincronizado = false` y se persiste en disco mediante `AppDatabase` (`syncpass_offline_db.json` en `Context.filesDir` bajo `SyncPassDao.upsertAsistencia()`). En la pantalla aparece con insignia ámbar **Pendiente** y aumenta `pendingSyncCount`.
 > 3. **Sincronización por lote (`VoluntarioViewModel.onSyncPendingClick`):** Cuando vuelve el internet y el voluntario presiona el botón **'Sincronizar N Registros Pendientes'**, se invoca `repository.syncPendingAsistencias()`.
 > 4. **Envío HTTP y marcado local:** El repositorio consulta `localDataSource.getPendingAsistencias()` (`SELECT * FROM registro_asistencia_local WHERE sincronizado = 0`), los transforma a `AsistenciaRemoteDto` y los envía por `POST /api/asistencias` mediante `Retrofit`. El backend inserta las filas en la tabla `registro_asistencia` de **Supabase PostgreSQL**, registra la auditoría en la tabla `sync_log`, y finalmente el teléfono ejecuta `localDataSource.markAsistenciasSynced(ids)` (`UPDATE ... SET sincronizado = 1`), cambiando todas las insignias a verde **Sincronizado**."
 

@@ -34,7 +34,7 @@
 - **Decisión y Acción:**
   - Se integró la configuración del User Pool de Mariano:
     - User Pool ID: `us-east-1_RlB8Ft9Z2`
-    - Client ID: `2988naivr3qfmjhhm35k5lubvd`
+    - Client ID SPA actual (PKCE S256 sin secreto): `3mj7vlbck4slvhijbfekga5ta3` *(migrado desde el cliente inicial de pruebas)*
     - Dominio Cognito: `https://us-east-1rlb8ft9z2.auth.us-east-1.amazoncognito.com`
   - Se explicó al usuario que para que Cognito redirija al navegador web local, debe agregar la URL de retorno `http://localhost:5173/` en la sección *Allowed callback URLs* del App Client en la consola de AWS.
   - Se implementó un sistema de autenticación híbrido:

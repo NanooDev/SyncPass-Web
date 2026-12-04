@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyncPass Web — Mockups UI/UX React + Atomic Design (Duoc UC)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+    body { background: #0b111e; color: #f8fafc; min-height: 100vh; }
+    .toolbar {
+      position: sticky; top: 0; z-index: 50; height: 54px;
+      background: #0f172a; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+    .brand-icon {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid; place-items: center; font-size: 12px; color: #fff;
+    }
+    .tag { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(37, 99, 235, 0.2); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn {
+      background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+      border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .filter-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    main { max-width: 1440px; margin: 0 auto; padding: 28px 20px 60px; }
+    .canvas-head { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+    .canvas-head h1 { font-size: 22px; font-weight: 800; }
+    .canvas-head p { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 28px; align-items: start; }
+    .artboard { display: flex; flex-direction: column; gap: 10px; }
+    .artboard-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #cbd5e1; }
+    .num { background: #1e3a8a; color: #dbeafe; padding: 2px 7px; border-radius: 6px; font-size: 11px; margin-right: 6px; }
+    .dim { color: #64748b; font-family: monospace; }
+    .browser {
+      background: #0f172a; border: 1px solid #283652; border-radius: 16px;
+      overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    .browser-bar {
+      background: #131c2e; border-bottom: 1px solid #283652;
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #94a3b8;
+    }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; }
+    .url { background: #0b111e; border: 1px solid #283652; padding: 3px 10px; border-radius: 6px; font-family: monospace; font-size: 10px; color: #cbd5e1; }
+    .screen-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .navbar {
+      background: #131c2e; border: 1px solid #283652; border-radius: 10px;
+      padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px;
+    }
+    .nav-links { display: flex; gap: 10px; color: #94a3b8; }
+    .nav-links span.active { color: #60a5fa; font-weight: 700; }
+    .hero-2col { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; align-items: center; }
+    .card { background: #131c2e; border: 1px solid #283652; border-radius: 12px; padding: 12px; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .pill-green { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+    .pill-blue { background: rgba(59,130,246,0.16); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+    .pill-amber { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .btn { display: inline-block; padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-align: center; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-emerald { background: #059669; color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid #334155; color: #e2e8f0; }
+    .qr-box { width: 74px; height: 74px; margin: 8px auto; background: #fff; border-radius: 8px; display: grid; grid-template-columns: repeat(5,1fr); gap: 3px; padding: 6px; }
+    .qr-c { background: #0f172a; border-radius: 1px; }
+    .qr-w { background: #fff; }
+    .kpi-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .input-sim { background: #0b111e; border: 1px solid #334155; border-radius: 8px; padding: 7px 9px; font-size: 11px; color: #94a3b8; }
+    .phone-frame { width: 290px; margin: 0 auto; border: 5px solid #1e293b; border-radius: 26px; background: #0b111e; overflow: hidden; }
+    .note { background: rgba(30, 41, 59, 0.7); border-left: 3px solid #3b82f6; padding: 10px 12px; border-radius: 0 10px 10px 0; font-size: 11px; color: #cbd5e1; line-height: 1.45; }
+    .status-line { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; margin-top: 2px; }
+    .ok { color: #34d399; }
+    .backlog { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <div class="brand-icon">SP</div>
+      <span>SyncPass-Web · Mockups React + Atomic Design</span>
+      <span class="tag">Wouter + TypeScript + Tailwind v4</span>
+    </div>
+    <div class="filters">
+      <button class="filter-btn active" onclick="filterWeb('all', this)">Todos (6)</button>
+      <button class="filter-btn" onclick="filterWeb('home', this)">1. Home (Desktop)</button>
+      <button class="filter-btn" onclick="filterWeb('mobile', this)">2. Home (360px)</button>
+      <button class="filter-btn" onclick="filterWeb('login', this)">3. Login &amp; Cognito</button>
+      <button class="filter-btn" onclick="filterWeb('dashboard', this)">4. Dashboard Atomic</button>
+      <button class="filter-btn" onclick="filterWeb('users', this)">5. Users RBAC</button>
+      <button class="filter-btn" onclick="filterWeb('backlog', this)">6. Backlog V2</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="canvas-head">
+      <div>
+        <h1>Prototipo UI/UX Web (`SyncPass-Web`) &amp; Trazabilidad Visual</h1>
+        <p>Rutas protegidas con Wouter · Jerarquía Atomic Design (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`) · Cognito PKCE S256</p>
+      </div>
+      <span class="pill pill-green">Implementado en producción vs. Backlog Post-MVP</span>
+    </div>
+
+    <div class="grid">
+      <!-- FRAME 1: HOME DESKTOP -->
+      <article class="artboard" id="web-home">
+        <div class="artboard-head">
+          <div><span class="num">#W01</span>HomePage (`/`) Desktop</div>
+          <span class="dim">1280 × 800</span>
+        </div>
+        <div class="browser">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <span class="url">sync-pass-web-rho.vercel.app/</span>
+            <span class="pill pill-blue">Pública</span>
+          </div>
+          <div class="screen-body">
+            <div class="navbar">
+              <strong>SyncPass</strong>
+              <div class="nav-links"><span class="active">Inicio</span><span>Dashboard</span><span>Usuarios</span></div>
+              <span class="pill pill-blue">Usuario activo</span>
+            </div>
+            <div class="hero-2col">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <span class="pill pill-blue" style="width:fit-content;">Duoc UC · Vinculación</span>
+                <h2 style="font-size:15px;line-height:1.25;">Tus talleres en sede, sin planillas de papel</h2>
+                <p style="font-size:10px;color:#94a3b8;">Acreditación con QR o RUT en terreno, respaldo Offline y sincronización con Supabase.</p>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <span class="btn btn-primary">Abrir Panel de Sede</span>
+                  <span class="btn btn-emerald">Ingresar con Cognito</span>
+                </div>
+              </div>
+              <div class="card" style="text-align:center;">
+                <span class="pill pill-green">Credencial Dinámica</span>
+                <div style="font-size:11px;font-weight:700;margin-top:6px;">Visitante / Sesión JWT</div>
+                <div class="qr-box">
+                  <div class="qr-c"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-c"></div>
+                  <div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div>
+                  <div class="qr-w"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-w"></div>
+                  <div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div>
+                  <div class="qr-c"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-c"></div>
+                </div>
+                <div style="font-size:9px;color:#64748b;">Cambia dinámicamente según usuario autenticado</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <div class="status-line"><span class="ok">✅ IMPLEMENTADO (`HomePage.tsx`)</span><span>Trazabilidad Web</span></div>
+          Credencial 3D QR con Web Audio Chime, enlaces dinámicos según sesión Cognito/JWT y 4 tarjetas por rol.
+        </div>
+      </article>
+
+      <!-- FRAME 2: HOME MOBILE 360px -->
+      <article class="artboard" id="web-mobile">
+        <div class="artboard-head">
+          <div><span class="num">#W02</span>Home &amp; Layout Responsive</div>
+          <span class="dim">360 × 740</span>
+        </div>
+        <div class="phone-frame">
+          <div class="browser-bar"><span>Mobile Chrome</span><span>0px overflow</span></div>
+          <div class="screen-body">
+            <div class="navbar" style="flex-direction:column;align-items:stretch;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>SyncPass</strong>
+                <div style="display:flex;gap:4px;"><span class="pill pill-blue">☀</span><span class="pill pill-blue">MA</span></div>
+              </div>
+              <div class="nav-links" style="justify-content:center;border-top:1px solid #1e293b;padding-top:6px;">
+                <span class="active">Inicio</span><span>Dashboard</span><span>Usuarios</span>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:13px;font-weight:800;">Panel adaptativo en terreno</div>
+              <p style="font-size:10px;color:#94a3b8;margin-top:4px;">Navbar de 2 filas en &lt;640px, botones táctiles accesibles y encuestas con grilla compacta de 5 estrellas.</p>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;">
+              <span class="pill pill-amber">1★</span><span class="pill pill-amber">2★</span><span class="pill pill-amber">3★</span><span class="pill pill-amber">4★</span><span class="pill pill-amber">5★</span>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <div class="status-line"><span class="ok">✅ IMPLEMENTADO (`Layout.module.css` + `.css`)</span><span>Verificado Browser QA</span></div>
+          Auditoria en <code>360x800</code> con scrollWidth == innerWidth (`0px` desborde) y encuestas alineadas.
+        </div>
+      </article>
+
+      <!-- FRAME 3: LOGIN & COGNITO -->
+      <article class="artboard" id="web-login">
+        <div class="artboard-head">
+          <div><span class="num">#W03</span>LoginPage (`/login`)</div>
+          <span class="dim">480 × 680</span>
+        </div>
+        <div class="browser">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <span class="url">sync-pass-web-rho.vercel.app/login</span>
+            <span class="pill pill-amber">PKCE S256</span>
+          </div>
+          <div class="screen-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <span class="btn btn-primary">Iniciar sesión</span>
+              <span class="btn btn-outline">Crear cuenta</span>
+            </div>
+            <div class="input-sim">correo.institucional@duocuc.cl</div>
+            <div class="input-sim">•••••••••••• (mín. 6 caracteres)</div>
+            <span class="btn btn-emerald" style="width:100%;">Ingresar con AWS Cognito (`SyncPass-SPA`)</span>
+            <div class="card" style="font-size:10px;color:#cbd5e1;">
+              <strong>Validación real obligatoria:</strong> sin sesiones demo ficticias. Registro automático confirmado vía <code>api/auth.js</code> o flujo Hosted UI <code>us-east-1_RlB8Ft9Z2</code>.
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <div class="status-line"><span class="ok">✅ IMPLEMENTADO (`LoginPage.tsx` + `AuthProvider`)</span><span>RBAC Roles</span></div>
+          Soporta credenciales Supabase Auth (`HS256`) y OAuth2 PKCE AWS Cognito (`RS256` JWKS) para los 4 roles.
+        </div>
+      </article>
+
+      <!-- FRAME 4: DASHBOARD ATOMIC DESIGN -->
+      <article class="artboard" id="web-dashboard">
+        <div class="artboard-head">
+          <div><span class="num">#W04</span>DashboardPage (`/dashboard`)</div>
+          <span class="dim">1280 × 900</span>
+        </div>
+        <div class="browser">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <span class="url">/dashboard · RequireAuth</span>
+            <span class="pill pill-green">4 Vistas RBAC</span>
+          </div>
+          <div class="screen-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <span class="pill pill-green">● StatusBadge: Conectado con la nube</span>
+              <div style="display:flex;gap:4px;"><span class="pill pill-blue">Docente</span><span class="pill pill-blue">Voluntario</span><span class="pill pill-blue">Beneficiario</span><span class="pill pill-blue">Admin</span></div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:11px;">Organism: WorkshopSummaryBanner</strong>
+                <span class="pill pill-amber">Cola local: 2 pendientes</span>
+              </div>
+              <div class="kpi-4" style="margin-top:8px;">
+                <div class="input-sim"><strong>Participación</strong><br>28 / 40 inscritos</div>
+                <div class="input-sim"><strong>Quórum</strong><br>70% alcanzado</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="btn btn-primary">CRUD / Pase QR / CSV</span>
+              <span class="btn btn-emerald">Sincronizar Pendientes</span>
+              <span class="btn btn-outline">Push ntfy SSE</span>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <div class="status-line"><span class="ok">✅ IMPLEMENTADO (`DashboardPage.tsx` + `offlineQueue`)</span><span>Atomic Design</span></div>
+          Integra <code>StatusBadge</code> y <code>WorkshopSummaryBanner</code> en vivo, CRUD PostgreSQL, cámara WebRTC, cola offline en <code>localStorage</code> y encuestas.
+        </div>
+      </article>
+
+      <!-- FRAME 5: USERS RBAC -->
+      <article class="artboard" id="web-users">
+        <div class="artboard-head">
+          <div><span class="num">#W05</span>UsersPage (`/users`) Admin</div>
+          <span class="dim">1280 × 800</span>
+        </div>
+        <div class="browser">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <span class="url">/users · RequireAuth([ROLES.admin])</span>
+            <span class="pill pill-blue">PageShell</span>
+          </div>
+          <div class="screen-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13px;">Equipo y Permisos en Sede</strong>
+              <span class="btn btn-emerald">+ Agregar persona</span>
+            </div>
+            <div class="kpi-4">
+              <div class="card"><div style="font-size:10px;color:#94a3b8;">MetricCard: Cuentas</div><strong style="font-size:15px;">12</strong> <span class="pill pill-green">En vivo</span></div>
+              <div class="card"><div style="font-size:10px;color:#94a3b8;">MetricCard: Activas</div><strong style="font-size:15px;">11</strong> <span class="pill pill-blue">RBAC</span></div>
+            </div>
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+              <div><strong style="font-size:11px;">Mariano Acevedo</strong><br><span style="font-size:10px;color:#94a3b8;">Docente Coordinador</span></div>
+              <span class="pill pill-green">Activo</span>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <div class="status-line"><span class="ok">✅ IMPLEMENTADO (`UsersPage.tsx` + `PageShell`)</span><span>Solo Admin</span></div>
+          Template <code>PageShell</code> + Molecules <code>MetricCard</code> + Atom <code>StatusBadge</code> consumiendo <code>/api/usuarios</code> con Bearer JWT.
+        </div>
+      </article>
+
+      <!-- FRAME 6: BACKLOG V2 -->
+      <article class="artboard" id="web-backlog">
+        <div class="artboard-head">
+          <div><span class="num">#W06</span>Hoja de Ruta Backlog Web</div>
+          <span class="dim">Post-MVP</span>
+        </div>
+        <div class="browser" style="border-style:dashed;">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <span class="url">/analytics &amp; /certificates (Backlog)</span>
+            <span class="pill pill-amber">Backlog V2</span>
+          </div>
+          <div class="screen-body">
+            <div class="card"><strong>1. Escaneo BarcodeDetector Web</strong><p style="font-size:10px;color:#94a3b8;margin-top:3px;">Lectura óptica automática desde el stream WebRTC de <code>getUserMedia</code> (hoy abre cámara + simulación QR/ingreso manual).</p></div>
+            <div class="card"><strong>2. Mapas de Calor Geográficos</strong><p style="font-size:10px;color:#94a3b8;margin-top:3px;">Polígonos de cobertura territorial por comuna en Santiago (Maipú, Lo Espejo, San Bernardo).</p></div>
+            <div class="card"><strong>3. Exportación PDF &amp; Carga Excel</strong><p style="font-size:10px;color:#94a3b8;margin-top:3px;">Actas firmadas PDF institucionales e importación masiva <code>.xlsx</code> (hoy exporta CSV UTF-8 directo).</p></div>
+          </div>
+        </div>
+        <div class="note">
+          <div class="status-line"><span class="backlog">🔄 BACKLOG PLANIFICADO</span><span>Trazabilidad Honesta</span></div>
+          Alcance explícitamente separado del MVP para evitar sobrepromesas frente a código implementado.
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <script>
+    function filterWeb(section, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.artboard').forEach(el => {
+        el.style.display = (section === 'all' || el.id === 'web-' + section) ? 'flex' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

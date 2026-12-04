@@ -43,6 +43,14 @@ class BffRbacControllersTest {
     SupabaseGatewayService supabase;
 
     @Test
+    void healthEndpointEsPublicoSinToken() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.service").value("syncpass-bff"))
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     void endpointsProtegidosRechazanSinToken() throws Exception {
         mockMvc.perform(get("/api/talleres")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/asistencias")).andExpect(status().isUnauthorized());

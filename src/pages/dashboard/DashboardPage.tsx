@@ -15,6 +15,8 @@ import {
   saveOfflineMode,
   type PendingAsistenciaRecord,
 } from '../../services/offlineQueue.ts'
+import { StatusBadge } from '../../components/atoms/StatusBadge.tsx'
+import { WorkshopSummaryBanner } from '../../components/organisms/WorkshopSummaryBanner.tsx'
 import styles from './DashboardPage.module.css'
 
 interface CommunityProject {
@@ -648,22 +650,18 @@ export default function DashboardPage() {
             Gestión de jornadas comunitarias, asistencia por QR y encuestas · Duoc UC
           </p>
           <div className={styles.telemetryBadges}>
-            <span
-              className={styles.telemetryPill}
-              title={cloudStatusMsg || undefined}
-              style={cloudOnline === false ? { color: '#f59e0b', borderColor: 'rgba(245, 158, 11, 0.35)' } : undefined}
-            >
-              <span
-                className={styles.liveDot}
-                style={cloudOnline === false ? { background: '#f59e0b', boxShadow: '0 0 8px rgba(245, 158, 11, 0.6)' } : undefined}
+            <span title={cloudStatusMsg || undefined} style={{ display: 'inline-flex' }}>
+              <StatusBadge
+                label={
+                  cloudOnline === null
+                    ? 'Verificando nube...'
+                    : cloudOnline
+                      ? 'Conectado con la nube'
+                      : 'Modo local (nube no disponible)'
+                }
+                variant={cloudOnline === false ? 'offline' : cloudOnline ? 'online' : 'info'}
+                pulse
               />
-              <span>
-                {cloudOnline === null
-                  ? 'Verificando nube...'
-                  : cloudOnline
-                    ? 'Conectado con la nube'
-                    : 'Modo local (nube no disponible)'}
-              </span>
             </span>
             <span className={styles.telemetryPill}>
               <span>Lector QR y RUT activo</span>
@@ -756,6 +754,18 @@ export default function DashboardPage() {
           <div className={styles.kpiValue} style={{ color: '#f59e0b' }}>4.9 *</div>
           <div className={styles.kpiSub}>+53% de respuesta vs correo posterior</div>
         </div>
+      </div>
+
+      {/* Resumen Atómico de Jornada Enfocada (Organism WorkshopSummaryBanner) */}
+      <div style={{ marginBottom: '1.25rem' }}>
+        <WorkshopSummaryBanner
+          workshopName={selectedProject.name}
+          location={selectedProject.location}
+          attendees={selectedProject.attendeesCount}
+          capacity={selectedProject.capacity}
+          isOffline={offlineMode}
+          pendingCount={pendingSyncCount}
+        />
       </div>
 
       {/* VISTA 1: DOCENTE / COORDINADOR */}

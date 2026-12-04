@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Figma Wireframes - SyncPass (4 Roles • 4 Vistas) | Duoc UC</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #E9ECEF;
+      color: #1E293B;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Figma Toolbar Header */
+    .figma-toolbar {
+      background-color: #2C2C2C;
+      color: #FFFFFF;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .figma-toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .figma-logo {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0D99FF;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .figma-file-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #E2E8F0;
+    }
+
+    .figma-badge {
+      background: #3B82F6;
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .figma-toolbar-center {
+      display: flex;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      background: #3A3A3A;
+      color: #CBD5E1;
+      border: 1px solid #4A4A4A;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      background: #4A4A4A;
+      color: #FFFFFF;
+    }
+
+    .filter-btn.active {
+      background: #0D99FF;
+      color: #FFFFFF;
+      border-color: #0D99FF;
+    }
+
+    .figma-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: #94A3B8;
+    }
+
+    /* Figma Canvas Area */
+    .figma-canvas {
+      flex: 1;
+      padding: 32px 24px;
+      overflow-x: auto;
+      background-color: #EEF2F6;
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .canvas-title-bar {
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid #CBD5E1;
+      padding-bottom: 12px;
+    }
+
+    .canvas-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1E293B;
+    }
+
+    .canvas-subtitle {
+      font-size: 13px;
+      color: #64748B;
+    }
+
+    /* Frames Board Grid */
+    .frames-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      justify-content: flex-start;
+      align-items: flex-start;
+    }
+
+    /* Single Figma Artboard Frame */
+    .artboard {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .artboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .artboard-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .artboard-tag .frame-number {
+      background: #E2E8F0;
+      color: #334155;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .artboard-dim {
+      font-size: 11px;
+      color: #94A3B8;
+    }
+
+    /* Mobile Device Wireframe Mockup */
+    .phone-wireframe {
+      width: 320px;
+      height: 640px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 28px;
+      box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 24px;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: #64748B;
+      background: #FFFFFF;
+      border-bottom: 1px solid #F1F5F9;
+    }
+
+    /* Wireframe App Header */
+    .app-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #F8FAFC;
+    }
+
+    .app-brand {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0F172A;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .role-badge {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #94A3B8;
+      background: #F1F5F9;
+      color: #334155;
+    }
+
+    /* Scrollable Frame Body */
+    .phone-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #FFFFFF;
+    }
+
+    /* Wireframe UI Elements */
+    .wf-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    .wf-card {
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .wf-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .wf-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #0F172A;
+    }
+
+    .wf-card-sub {
+      font-size: 11px;
+      color: #64748B;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .wf-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .wf-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #475569;
+    }
+
+    .wf-input {
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      background: #F8FAFC;
+      color: #1E293B;
+      outline: none;
+    }
+
+    .wf-btn {
+      background: #0F172A;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .wf-btn-secondary {
+      background: #F1F5F9;
+      color: #334155;
+      border: 1px solid #CBD5E1;
+    }
+
+    .wf-btn-outline {
+      background: transparent;
+      color: #0F172A;
+      border: 1px dashed #94A3B8;
+    }
+
+    .wf-badge-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .tag-blue { background: #DBEAFE; color: #1E40AF; }
+    .tag-green { background: #DCFCE7; color: #166534; }
+    .tag-amber { background: #FEF3C7; color: #92400E; }
+    .tag-gray { background: #F1F5F9; color: #475569; }
+
+    /* Wireframe Bottom Navigation */
+    .bottom-nav {
+      height: 48px;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: #F8FAFC;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 9px;
+      font-weight: 600;
+      color: #64748B;
+      text-decoration: none;
+    }
+
+    .nav-item.active {
+      color: #0F172A;
+    }
+
+    /* Mockup QR Code (Simple grid like a wireframe) */
+    .qr-wireframe {
+      width: 140px;
+      height: 140px;
+      margin: 8px auto;
+      border: 2px solid #0F172A;
+      padding: 8px;
+      background: #FFFFFF;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-gap: 3px;
+    }
+
+    .qr-cell {
+      background: #0F172A;
+      border-radius: 1px;
+    }
+
+    .qr-cell.empty {
+      background: transparent;
+    }
+
+    /* Sticky Note / Figma Annotation */
+    .figma-note {
+      width: 320px;
+      background: #FEF9C3;
+      border: 1px solid #FDE047;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: #713F12;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      line-height: 1.4;
+    }
+
+    .figma-note-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Figma-Like Toolbar -->
+  <header class="figma-toolbar">
+    <div class="figma-toolbar-left">
+      <div class="figma-logo">F</div>
+      <span class="figma-file-title">SyncPass_Mockups_4Roles.fig</span>
+      <span class="figma-badge">Duoc UC Wireframes</span>
+    </div>
+
+    <!-- Frame Switcher Buttons -->
+    <div class="figma-toolbar-center">
+      <button class="filter-btn active" onclick="filterFrame('all', this)">Ver Todos (Board)</button>
+      <button class="filter-btn" onclick="filterFrame('login', this)">0. Login</button>
+      <button class="filter-btn" onclick="filterFrame('home', this)">0B. Home</button>
+      <button class="filter-btn" onclick="filterFrame('docente', this)">1. Docente</button>
+      <button class="filter-btn" onclick="filterFrame('voluntario', this)">2. Voluntario</button>
+      <button class="filter-btn" onclick="filterFrame('beneficiario', this)">3. Beneficiario</button>
+      <button class="filter-btn" onclick="filterFrame('admin', this)">4. Admin</button>
+    </div>
+
+    <div class="figma-toolbar-right">
+      <span>100% Zoom</span>
+      <span>|</span>
+      <span>6 PANTALLAS · 4 ROLES</span>
+    </div>
+  </header>
+
+  <!-- Canvas -->
+  <main class="figma-canvas">
+    <div class="canvas-title-bar">
+      <div>
+        <h1 class="canvas-title">SyncPass - Arquitectura de Wireframes (4 Roles)</h1>
+        <p class="canvas-subtitle">Diseño básico de flujo y wireframing para Fullstack 2 & Móvil • Duoc UC</p>
+      </div>
+      <div style="font-size: 12px; color: #475569; background: #E2E8F0; padding: 4px 10px; border-radius: 6px;">
+        Evaluación: Login Centralizado + 4 Vistas Especializadas
+      </div>
+    </div>
+
+    <div class="frames-grid">
+
+      <!-- ================= FRAME 0: LOGIN ================= -->
+      <div class="artboard" id="frame-login">
+        <div class="artboard-header">
+          <div class="artboard-tag">
+            <span class="frame-number">#00</span>
+            <span>Login & Selección de Rol</span>
+          </div>
+          <span class="artboard-dim">320 × 640</span>
+        </div>
+
+        <div class="phone-wireframe">
+          <div class="status-bar">
+            <span>09:41</span>
+            <span>📶 🔋 100%</span>
+          </div>
+
+          <div class="phone-content" style="justify-content: center; gap: 16px;">
+            <div style="text-align: center; margin-bottom: 8px;">
+              <div style="width: 44px; height: 44px; background: #0F172A; color: #FFF; border-radius: 10px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800;">
+                SP
+              </div>
+              <h2 style="font-size: 18px; font-weight: 700;">SyncPass</h2>
+              <p style="font-size: 11px; color: #64748B;">Vinculación con el Medio • Duoc UC</p>
+            </div>
+
+            <div class="wf-input-group">
+              <label class="wf-label">Usuario / Correo Institucional</label>
+              <input class="wf-input" type="text" value="mariano_acevedo" readonly>
+            </div>
+
+            <div class="wf-input-group">
+              <label class="wf-label">Contraseña</label>
+              <input class="wf-input" type="password" value="••••••••" readonly>
+            </div>
+
+            <div class="wf-btn" style="margin-top: 4px;">
+              Iniciar Sesión
+            </div>
+
+            <div style="text-align: center; font-size: 11px; color: #64748B; margin-top: 8px;">
+              <span>Simular acceso rápido por Rol:</span>
+            </div>
+
+            <!-- Role Quick Pickers in Mockup -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <button class="wf-btn wf-btn-secondary" style="font-size: 10px; padding: 6px;" onclick="filterFrame('docente')">
+                👨‍🏫 Docente
+              </button>
+              <button class="wf-btn wf-btn-secondary" style="font-size: 10px; padding: 6px;" onclick="filterFrame('voluntario')">
+                📱 Voluntario
+              </button>
+              <button class="wf-btn wf-btn-secondary" style="font-size: 10px; padding: 6px;" onclick="filterFrame('beneficiario')">
+                🎟️ Beneficiario
+              </button>
+              <button class="wf-btn wf-btn-secondary" style="font-size: 10px; padding: 6px;" onclick="filterFrame('admin')">
+                🛡️ Administrador
+              </button>
+            </div>
+
+            <div style="font-size: 10px; color: #94A3B8; text-align: center; margin-top: 12px;">
+              Auth: AWS Cognito PKCE + Vercel/EC2 API
+            </div>
+          </div>
+        </div>
+
+        <div class="figma-note">
+          <div class="figma-note-title">📌 Nota Wireframe 00 (`LoginScreen`)</div>
+          Autenticación unificada (Credenciales + Cognito Hosted UI). Decodifica JWT en <code>JwtDecoder</code> y despacha a <code>HomeScreen</code> o directo al panel de rol.
+        </div>
+      </div>
+
+      <!-- ================= FRAME 0B: HOME / CREDENCIAL ================= -->
+      <div class="artboard" id="frame-home">
+        <div class="artboard-header">
+          <div class="artboard-tag">
+            <span class="frame-number">#0B</span>
+            <span>Hub Home &amp; Sesión (`HomeScreen`)</span>
+          </div>
+          <span class="artboard-dim">320 × 640</span>
+        </div>
+
+        <div class="phone-wireframe">
+          <div class="status-bar">
+            <span>09:41</span>
+            <span>📶 🔋 100%</span>
+          </div>
+
+          <div class="app-header">
+            <div>
+              <div class="app-brand">SyncPass <span class="role-badge">Sesión JWT</span></div>
+              <div style="font-size: 10px; color: #64748B;">Hub de Credencial y Despacho</div>
+            </div>
+            <span class="wf-badge-tag tag-green">Verificado</span>
+          </div>
+
+          <div class="phone-content">
+            <div class="wf-card">
+              <div class="wf-card-header">
+                <span class="wf-card-title">Identidad Activa</span>
+                <span class="wf-badge-tag tag-blue">Cognito PKCE</span>
+              </div>
+              <div class="wf-card-sub">mariano.acevedo@duocuc.cl</div>
+              <div style="font-size: 10px; color: #64748B;">Claims: username · sub · cognito:groups · exp</div>
+            </div>
+
+            <div class="wf-section-title">Accesos según Rol RBAC</div>
+            <button class="wf-btn" onclick="filterFrame('docente')">👨‍🏫 Abrir Panel Docente</button>
+            <button class="wf-btn wf-btn-secondary" onclick="filterFrame('voluntario')">📱 Abrir Acreditación Voluntario</button>
+            <button class="wf-btn wf-btn-secondary" onclick="filterFrame('beneficiario')">🎟️ Abrir Pase Beneficiario</button>
+            <button class="wf-btn wf-btn-secondary" onclick="filterFrame('admin')">🛡️ Abrir Gobernanza Admin</button>
+          </div>
+        </div>
+
+        <div class="figma-note">
+          <div class="figma-note-title">📌 Nota Wireframe 0B (`HomeScreen`)</div>
+          Decodifica el token activo con <code>HomeViewModel</code>, activa escucha SSE de alertas (<code>NotificationService</code>) y redirige por rol.
+        </div>
+      </div>
+
+
+      <!-- ================= FRAME 1: DOCENTE ================= -->
+      <div class="artboard" id="frame-docente">
+        <div class="artboard-header">
+          <div class="artboard-tag">
+            <span class="frame-number">#01</span>
+            <span>Vista 1: Docente / Coordinador</span>
+          </div>
+          <span class="artboard-dim">320 × 640</span>
+        </div>
+
+        <div class="phone-wireframe">
+          <div class="status-bar">
+            <span>09:41</span>
+            <span>📶 🔋 100%</span>
+          </div>
+
+          <div class="app-header">
+            <div>
+              <div class="app-brand">SyncPass <span class="role-badge">Docente</span></div>
+              <div style="font-size: 10px; color: #64748B;">Prof. Claudio Viajando • San Joaquín</div>
+            </div>
+            <span class="wf-badge-tag tag-blue">Sede SJ</span>
+          </div>
+
+          <div class="phone-content">
+            <!-- Summary Stats -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div class="wf-card" style="padding: 8px;">
+                <span style="font-size: 10px; color: #64748B;">Proyectos Activos</span>
+                <span style="font-size: 18px; font-weight: 700;">3</span>
+              </div>
+              <div class="wf-card" style="padding: 8px;">
+                <span style="font-size: 10px; color: #64748B;">Asistentes Mes</span>
+                <span style="font-size: 18px; font-weight: 700;">142</span>
+              </div>
+            </div>
+
+            <div class="wf-section-title">Proyectos Comunitarios</div>
+
+            <!-- Project 1 -->
+            <div class="wf-card">
+              <div class="wf-card-header">
+                <span class="wf-card-title">Alfabetización Digital</span>
+                <span class="wf-badge-tag tag-green">En Curso</span>
+              </div>
+              <div class="wf-card-sub">📍 J.J.V.V. Villa El Roble • DSY1105</div>
+              <div style="font-size: 11px; color: #475569; margin: 4px 0;">
+                Cupos registrados: <strong>28 / 40</strong> beneficiarios
+              </div>
+              <div style="display: flex; gap: 6px; margin-top: 4px;">
+                <button class="wf-btn" style="flex: 1; padding: 6px; font-size: 11px;">Ver Asistencia</button>
+                <button class="wf-btn wf-btn-secondary" style="padding: 6px 10px; font-size: 11px;">QR</button>
+              </div>
+            </div>
+
+            <!-- Project 2 -->
+            <div class="wf-card">
+              <div class="wf-card-header">
+                <span class="wf-card-title">Huertos Urbanos Sustentables</span>
+                <span class="wf-badge-tag tag-amber">Planificado</span>
+              </div>
+              <div class="wf-card-sub">📍 Parque La Castrina • 15 Voluntarios</div>
+              <div style="font-size: 11px; color: #475569; margin: 4px 0;">
+                Inicio: Sábado 24 Octubre
+              </div>
+              <button class="wf-btn wf-btn-secondary" style="padding: 6px; font-size: 11px;">Editar Proyecto</button>
+            </div>
+
+            <!-- Action -->
+            <button class="wf-btn wf-btn-outline" style="margin-top: 4px;">
+              + Nuevo Proyecto Comunitario
+            </button>
+          </div>
+
+          <div class="bottom-nav">
+            <div class="nav-item active">📁 Proyectos</div>
+            <div class="nav-item">📊 Reportes</div>
+            <div class="nav-item">👥 Voluntarios</div>
+            <div class="nav-item">⚙️ Ajustes</div>
+          </div>
+        </div>
+
+        <div class="figma-note">
+          <div class="figma-note-title">📌 Requerimiento Docente</div>
+          Gestión de iniciativas de vinculación (CRUD en API backend), visualización de métricas de impacto comunitaria y monitoreo en vivo de talleres.
+        </div>
+      </div>
+
+
+      <!-- ================= FRAME 2: VOLUNTARIO ================= -->
+      <div class="artboard" id="frame-voluntario">
+        <div class="artboard-header">
+          <div class="artboard-tag">
+            <span class="frame-number">#02</span>
+            <span>Vista 2: Estudiante Voluntario</span>
+          </div>
+          <span class="artboard-dim">320 × 640</span>
+        </div>
+
+        <div class="phone-wireframe">
+          <div class="status-bar">
+            <span>09:41</span>
+            <span>📶 🔋 98%</span>
+          </div>
+
+          <div class="app-header">
+            <div>
+              <div class="app-brand">SyncPass <span class="role-badge">Voluntario</span></div>
+              <div style="font-size: 10px; color: #64748B;">Mariano Acevedo • DSY1105</div>
+            </div>
+            <!-- Offline Indicator Badge -->
+            <span class="wf-badge-tag tag-amber" title="Room DB local">☁️ 3 offline</span>
+          </div>
+
+          <div class="phone-content">
+            <!-- Current Event Banner -->
+            <div class="wf-card" style="background: #F8FAFC; border-left: 3px solid #0F172A;">
+              <span style="font-size: 10px; color: #64748B; font-weight: 600;">TALLER ASIGNADO HOY</span>
+              <div class="wf-card-title">Alfabetización Digital Adultos</div>
+              <div class="wf-card-sub">📍 Sede Comunitaria El Roble (10:00 - 13:00)</div>
+            </div>
+
+            <div class="wf-section-title">Acreditación de Asistentes</div>
+
+            <!-- Scanner Box Mock -->
+            <div style="border: 2px dashed #94A3B8; border-radius: 8px; padding: 18px 12px; text-align: center; background: #F8FAFC;">
+              <div style="font-size: 24px; margin-bottom: 4px;">📷</div>
+              <div style="font-size: 12px; font-weight: 600;">Escanear Pase QR</div>
+              <div style="font-size: 10px; color: #64748B;">Apunta la cámara al carnet del vecino</div>
+            </div>
+
+            <!-- Manual Search -->
+            <div class="wf-input-group">
+              <label class="wf-label">O buscar por RUT o Nombre:</label>
+              <input class="wf-input" placeholder="Ej: 14.238.991-0 o María..." value="">
+            </div>
+
+            <!-- Recent Check-ins List (Local SQLite / Room) -->
+            <div class="wf-section-title" style="display: flex; justify-content: space-between;">
+              <span>Acreditados Recientes (28)</span>
+              <span style="font-size: 10px; color: #0284C7;">Room DB</span>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <div class="wf-card" style="padding: 6px 10px; flex-direction: row; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-size: 12px; font-weight: 600;">María González V.</div>
+                  <div style="font-size: 10px; color: #64748B;">14.238.991-0 • 10:14 hrs</div>
+                </div>
+                <span class="wf-badge-tag tag-green">✓ Acreditada</span>
+              </div>
+
+              <div class="wf-card" style="padding: 6px 10px; flex-direction: row; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-size: 12px; font-weight: 600;">Juan Carlos Pérez</div>
+                  <div style="font-size: 10px; color: #64748B;">12.551.482-K • 10:18 hrs</div>
+                </div>
+                <span class="wf-badge-tag tag-amber">Pend. Sync</span>
+              </div>
+            </div>
+
+            <button class="wf-btn" style="margin-top: 4px;">
+              🔄 Sincronizar Registros (3)
+            </button>
+          </div>
+
+          <div class="bottom-nav">
+            <div class="nav-item active">📸 Acreditar</div>
+            <div class="nav-item">📋 Lista</div>
+            <div class="nav-item">📝 Encuestas</div>
+          </div>
+        </div>
+
+        <div class="figma-note">
+          <div class="figma-note-title">📌 Requerimiento Móvil & Local</div>
+          Esta es la pantalla implementada en <strong>Android (Kotlin + Persistencia Offline-First en disco + RoomContract)</strong>. Permite acreditación sin internet en sedes comunitarias y sincronización posterior con la API.
+        </div>
+      </div>
+
+
+      <!-- ================= FRAME 3: BENEFICIARIO ================= -->
+      <div class="artboard" id="frame-beneficiario">
+        <div class="artboard-header">
+          <div class="artboard-tag">
+            <span class="frame-number">#03</span>
+            <span>Vista 3: Beneficiario / Vecino</span>
+          </div>
+          <span class="artboard-dim">320 × 640</span>
+        </div>
+
+        <div class="phone-wireframe">
+          <div class="status-bar">
+            <span>09:41</span>
+            <span>📶 🔋 85%</span>
+          </div>
+
+          <div class="app-header">
+            <div>
+              <div class="app-brand">SyncPass <span class="role-badge">Beneficiario</span></div>
+              <div style="font-size: 10px; color: #64748B;">Vecina: María González Valenzuela</div>
+            </div>
+            <span class="wf-badge-tag tag-blue">Mi Pase</span>
+          </div>
+
+          <div class="phone-content" style="align-items: center;">
+            <div style="text-align: center; margin-top: 4px;">
+              <div style="font-size: 14px; font-weight: 700;">Pase Virtual Comunitario</div>
+              <div style="font-size: 11px; color: #64748B;">Muestra este código al llegar a tu taller</div>
+            </div>
+
+            <!-- Simulated QR Code Wireframe -->
+            <div class="qr-wireframe">
+              <div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell"></div>
+              <div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div>
+              <div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell"></div>
+              <div class="qr-cell empty"></div><div class="qr-cell empty"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell empty"></div><div class="qr-cell empty"></div>
+              <div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div>
+              <div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell"></div>
+              <div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell empty"></div><div class="qr-cell"></div><div class="qr-cell"></div><div class="qr-cell"></div>
+            </div>
+            <div style="font-size: 10px; font-family: monospace; color: #64748B;">RUT: 14.238.991-0</div>
+
+            <!-- Registered Workshop -->
+            <div class="wf-card" style="width: 100%; margin-top: 6px;">
+              <span style="font-size: 10px; color: #64748B; font-weight: 600;">MI TALLER INSCRITO</span>
+              <div class="wf-card-title">Alfabetización Digital</div>
+              <div class="wf-card-sub">🗓️ Sábado 10:00 hrs • Sala 2 J.J.V.V.</div>
+              <div class="wf-card-sub">👨‍🏫 Monitor Duoc UC: Mariano A.</div>
+            </div>
+
+            <!-- Quick Satisfaction Survey Section -->
+            <div class="wf-card" style="width: 100%; background: #F8FAFC; border: 1px dashed #CBD5E1;">
+              <div style="font-size: 11px; font-weight: 700; color: #0F172A;">Encuesta Rápida de Salida</div>
+              <div style="font-size: 10px; color: #64748B;">¿Cómo estuvo la sesión de hoy?</div>
+              <div style="font-size: 16px; margin: 4px 0; text-align: center;">⭐⭐⭐⭐⭐</div>
+              <button class="wf-btn wf-btn-secondary" style="font-size: 10px; padding: 5px;">Enviar Opinión</button>
+            </div>
+          </div>
+
+          <div class="bottom-nav">
+            <div class="nav-item active">🎟️ Mi Pase</div>
+            <div class="nav-item">📚 Talleres</div>
+            <div class="nav-item">⭐ Opinión</div>
+          </div>
+        </div>
+
+        <div class="figma-note">
+          <div class="figma-note-title">📌 Requerimiento Beneficiario</div>
+          Acceso sin barreras para los vecinos: pase QR único que no requiere login complejo y módulo de retroalimentación inmediata (encuesta de satisfacción).
+        </div>
+      </div>
+
+
+      <!-- ================= FRAME 4: ADMINISTRADOR ================= -->
+      <div class="artboard" id="frame-admin">
+        <div class="artboard-header">
+          <div class="artboard-tag">
+            <span class="frame-number">#04</span>
+            <span>Vista 4: Superadmin / Gestión Sedes</span>
+          </div>
+          <span class="artboard-dim">320 × 640</span>
+        </div>
+
+        <div class="phone-wireframe">
+          <div class="status-bar">
+            <span>09:41</span>
+            <span>📶 🔋 95%</span>
+          </div>
+
+          <div class="app-header">
+            <div>
+              <div class="app-brand">SyncPass <span class="role-badge">Admin</span></div>
+              <div style="font-size: 10px; color: #64748B;">Panel de Control Institucional</div>
+            </div>
+            <span class="wf-badge-tag tag-blue">Root</span>
+          </div>
+
+          <div class="phone-content">
+            <!-- System Health -->
+            <div class="wf-card" style="background: #F8FAFC;">
+              <div class="wf-card-header">
+                <span class="wf-card-title" style="font-size: 11px;">ESTADO DEL SISTEMA</span>
+                <span class="wf-badge-tag tag-green">En Línea</span>
+              </div>
+              <div style="font-size: 11px; color: #475569; display: flex; flex-direction: column; gap: 2px;">
+                <div>API AWS EC2 / Vercel BFF: <strong>Integrada</strong></div>
+                <div>PostgreSQL Supabase: <strong>Conectada</strong></div>
+                <div>Registros locales: <strong>Persistidos en filesDir</strong></div>
+              </div>
+            </div>
+
+            <div class="wf-section-title">Gestión de Sedes Duoc UC</div>
+
+            <!-- Sede 1 -->
+            <div class="wf-card">
+              <div class="wf-card-header">
+                <span class="wf-card-title">Sede Villa El Roble (Maipú)</span>
+                <span class="wf-badge-tag tag-blue">8 Talleres</span>
+              </div>
+              <div class="wf-card-sub">Coord: Mariano Acevedo</div>
+              <div style="font-size: 10px; color: #64748B;">45 Voluntarios activos</div>
+            </div>
+
+            <!-- Sede 2 -->
+            <div class="wf-card">
+              <div class="wf-card-header">
+                <span class="wf-card-title">Sede Lo Espejo · San Bernardo</span>
+                <span class="wf-badge-tag tag-blue">5 Talleres</span>
+              </div>
+              <div class="wf-card-sub">Coord: Álvaro León</div>
+              <div style="font-size: 10px; color: #64748B;">30 Voluntarios activos</div>
+            </div>
+
+            <div class="wf-section-title">Control de Usuarios & Roles</div>
+
+            <div class="wf-card" style="padding: 8px 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; font-weight: 600;">mariano.acevedo@duocuc.cl</span>
+                <span class="wf-badge-tag tag-gray">Docente / Admin</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                <span style="font-size: 11px; font-weight: 600;">alvaro.leon@duocuc.cl</span>
+                <span class="wf-badge-tag tag-gray">Voluntario</span>
+              </div>
+            </div>
+
+            <button class="wf-btn wf-btn-secondary" style="margin-top: 4px;">
+              + Crear Nueva Sede / Usuario
+            </button>
+          </div>
+
+          <div class="bottom-nav">
+            <div class="nav-item active">🏢 Sedes</div>
+            <div class="nav-item">👥 Usuarios</div>
+            <div class="nav-item">🔄 Sync Logs</div>
+            <div class="nav-item">⚙️ Config</div>
+          </div>
+        </div>
+
+        <div class="figma-note">
+          <div class="figma-note-title">📌 Requerimiento Admin</div>
+          Control central de sedes, métricas globales, estado de conectividad y auditoría de sincronización entre el almacenamiento Offline local (<code>AppDatabase</code> en <code>filesDir</code>) y Supabase PostgreSQL.
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    function filterFrame(role, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      const allFrames = document.querySelectorAll('.artboard');
+      if (role === 'all') {
+        allFrames.forEach(f => f.style.display = 'flex');
+      } else {
+        allFrames.forEach(f => {
+          f.style.display = (f.id === 'frame-' + role) ? 'flex' : 'none';
+        });
+      }
+    }
+  </script>
+</body>
+</html>

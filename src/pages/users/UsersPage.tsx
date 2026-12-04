@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/use-auth/useAuth.ts'
 import { useDocumentTitle } from '../../hooks/use-document-title/useDocumentTitle.ts'
 import { StatusBadge } from '../../components/atoms/StatusBadge.tsx'
 import { MetricCard } from '../../components/molecules/MetricCard.tsx'
+import { PageShell } from '../../components/templates/PageShell.tsx'
 import styles from './UsersPage.module.css'
 
 interface ExtendedUser extends BffUser {
@@ -218,27 +219,11 @@ export default function UsersPage() {
   }
 
   return (
-    <section>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.35rem' }}>
-            Equipo y Permisos en Sede
-          </h1>
-          <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', margin: 0 }}>
-            Administra quiénes pueden coordinar talleres, pasar asistencia como voluntarios o participar en las jornadas.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+    <PageShell
+      title="Equipo y Permisos en Sede"
+      subtitle="Administra quiénes pueden coordinar talleres, pasar asistencia como voluntarios o participar en las jornadas."
+      actions={
+        <>
           <button
             onClick={() => fetchUsuarios(true)}
             style={{
@@ -270,8 +255,9 @@ export default function UsersPage() {
           >
             + Agregar persona
           </button>
-        </div>
-      </div>
+        </>
+      }
+    >
 
       {error && (
         <div
@@ -535,6 +521,6 @@ export default function UsersPage() {
           </div>
         </div>
       )}
-    </section>
+    </PageShell>
   )
 }
